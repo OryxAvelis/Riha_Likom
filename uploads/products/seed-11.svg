@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#221f24"/>
+  <circle cx="200" cy="150" r="72" fill="none" stroke="#a3906b" stroke-width="6" opacity="0.8"/>
+  <circle cx="200" cy="150" r="52" fill="none" stroke="#a3906b" stroke-width="3" opacity="0.5"/>
+  <path d="M188 222h24l10 96h-44z" fill="#a3906b" opacity="0.9"/>
+  <text x="200" y="348" font-family="Tahoma, Arial" font-size="30" fill="#a3906b" text-anchor="middle">Encens</text>
+</svg>
