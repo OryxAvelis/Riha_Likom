@@ -27,7 +27,7 @@ RIHA_DEMO=1 npm run start
 Open **http://localhost:3000/**. Admin login is at **http://localhost:3000/admin/**. Preview mode shows 15 non-orderable sample products; no real orders and no default administrator. To see the old animated design without Node, use the enclosed `docs/OPEN_PREVIEW.html` (V5.1 offline preview, not connected to the new backend).
 
 ## Hosted non-commercial preview
-For a private review deployment only, set RIHA_PREVIEW_ONLY=1. This mode intentionally ignores live Supabase credentials, uses fictional non-orderable items and disables real checkout and admin authentication, including on a Vercel-generated production URL. The preview-only administration shows a read-only fake catalogue and orders without accessing any business tables. All POST operations are blocked. Keep Vercel Deployment Protection enabled. Remove RIHA_PREVIEW_ONLY before a properly authorized commercial launch.
+For a private review deployment only, set RIHA_PREVIEW_ONLY=1. This mode intentionally ignores live Supabase credentials, uses fictional non-orderable items and disables real checkout and admin authentication, including on a Vercel-generated production URL. The preview-only administration shows a fake catalogue and orders without accessing business data; only the visual layout preview may be saved locally in the browser. The protected read-only /api/connection-check endpoint can verify configured Supabase access and anonymous order restrictions without returning database rows or credentials. Keep Vercel Deployment Protection enabled. Remove RIHA_PREVIEW_ONLY before a properly authorized commercial launch.
 
 ## Vercel + Supabase setup (new staging project first)
 
