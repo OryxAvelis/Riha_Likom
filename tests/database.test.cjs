@@ -1,0 +1,40 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),{PGlite}=require('@electric-sql/pglite');
+test('PostgreSQL migration, permissions, checkout, stock audit and cancel (isolated database)',async()=>{
+ const db=new PGlite();
+ try{
+ await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);");
+ await db.exec(fs.readFileSync('supabase/migrations/001_riha_likom.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/seed_categories.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/demo_catalog.sql','utf8'));
+ assert.equal(Number((await db.query('select count(*) n from products')).rows[0].n),15);
+ await assert.rejects(db.exec('set role anon;select * from public.orders;'),/permission denied/);await db.exec('reset role');
+ await assert.rejects(db.exec("set role authenticated;select public.riha_rate_allow(repeat('a',64),1,60);"),/permission denied/);await db.exec('reset role');
+ const admin='11111111-1111-4111-8111-111111111111';
+ await db.query('insert into auth.users(id) values($1)',[admin]);await db.query('insert into admin_accounts(user_id,username) values($1,\'testadmin\')',[admin]);
+ await db.exec("insert into products(category_id,name,price,stock) values(1,'Test product (not real)',249,6);");
+ const id=Number((await db.query("select id from products where name='Test product (not real)'")).rows[0].id);
+ const customer={customer_name:'Test Customer',phone:'0600000000',city:'Test City',address:'Test Address',notes:''};
+ const order=(req,code,items,sub,fee)=>db.query('select public.riha_place_order($1,$2,$3,$4,$5,$6) as v',[req,code,JSON.stringify(customer),JSON.stringify(items),sub,fee]);
+ const req='22222222-2222-4222-8222-222222222222';
+ await db.exec('set role service_role');
+ await assert.rejects(order(req,'1'.repeat(32),[{id,qty:7,price:249}],1743,0),/stock_changed/);
+ await assert.rejects(order(req,'1'.repeat(32),[{id,qty:2,price:248}],496,30),/price_changed/);
+ await assert.rejects(order(req,'1'.repeat(32),[{id:1,qty:1,price:890}],890,0),/stock_changed/);
+ const placed=(await order(req,'1'.repeat(32),[{id,qty:2,price:249}],498,30)).rows[0].v;
+ assert.equal(placed.tracking_code,'1'.repeat(32));
+ const retry=(await order(req,'2'.repeat(32),[{id,qty:2,price:249}],498,30)).rows[0].v;assert.deepEqual(retry,placed);
+ assert.equal((await db.query('select stock from products where id=$1',[id])).rows[0].stock,4);
+ await db.query('select public.riha_update_status($1,$2,$3)',[placed.id,'confirmed',admin]);
+ await db.query('select public.riha_update_status($1,$2,$3)',[placed.id,'cancelled',admin]);
+ await db.query('select public.riha_update_status($1,$2,$3)',[placed.id,'cancelled',admin]);
+ assert.equal((await db.query('select stock from products where id=$1',[id])).rows[0].stock,6);
+ await assert.rejects(db.query('select public.riha_update_status($1,$2,$3)',[placed.id,'confirmed',admin]),/invalid_transition/);
+ const before=(await db.query('select updated_at,stock from products where id=$1',[id])).rows[0];
+ await assert.rejects(db.query('select public.riha_save_product($1,$2,$3)',[id,JSON.stringify({stock:8,expected_stock:5,expected_updated_at:before.updated_at}),admin]),/stale_product/);
+ const update={name:'Test product (not real)',description:'Test',category_id:1,price:249,stock:7,image:null,featured:false,is_active:true,is_demo:false,expected_stock:before.stock,expected_updated_at:before.updated_at};
+ await db.query('select public.riha_save_product($1,$2,$3)',[id,JSON.stringify(update),admin]);
+ assert.equal((await db.query('select stock from products where id=$1',[id])).rows[0].stock,7);
+ const events=(await db.query('select count(*) n from order_status_events')).rows[0];assert.equal(Number(events.n),3);
+ const limit=()=>db.query("select public.riha_rate_allow(repeat('c',64),2,600) as v");assert.equal((await limit()).rows[0].v,true);assert.equal((await limit()).rows[0].v,true);assert.equal((await limit()).rows[0].v,false);
+ }finally{await db.close();}
+});

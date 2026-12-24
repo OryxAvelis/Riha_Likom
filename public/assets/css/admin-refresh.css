@@ -1,0 +1,32 @@
+/* Bring the back office into the Riha Likom visual identity. */
+:root{--a-orange:#a77e4d;--a-orange-dk:#79592e;--a-orange-lt:#f4eee1;--a-dark:#193c34;--a-sidebar:#fff;--a-bg:#f6f5ef;--a-white:#fff;--a-border:#e4e8df;--a-muted:#748279;--a-ink:#203a30;--a-green:#318060;--a-blue:#3f739b;--a-radius:12px;--a-shadow:0 7px 27px rgba(17,45,40,.055);--a-shadow-md:0 18px 38px rgba(17,45,40,.12)}
+.a-sidebar-logo-mark{background:#193c34;border-radius:9px}.a-sidebar{box-shadow:4px 0 24px rgba(17,45,40,.035)}.a-sidebar-logo-name span{color:#a77e4d}.a-nav-item{border-radius:0 7px 7px 0;margin-right:12px}.a-topbar{border-bottom:1px solid var(--a-border)}.a-page-head h1{font-family:Georgia,serif;font-size:1.9rem;letter-spacing:-.02em}.a-card,.a-stat{border-radius:13px;box-shadow:var(--a-shadow)}.a-stat{border:1px solid var(--a-border)}.a-stat-value{font-family:Georgia,serif;font-size:2rem}.a-btn{border-radius:6px}.a-btn-primary{background:#193c34}.a-btn-primary:hover{background:#295e4e;box-shadow:0 4px 14px rgba(25,60,52,.18)}.a-input:focus,.a-select:focus,.a-textarea:focus{border-color:#a77e4d;box-shadow:0 0 0 3px rgba(167,126,77,.12)}.a-table tr:hover td{background:#f8f9f5}.a-nav-item.active{background:#edf4eb;color:#193c34}.a-nav-item.active::before{background:#a77e4d}.a-tabs .active,.a-tab.active{color:#193c34;border-color:#a77e4d}.a-dropzone:hover{border-color:#a77e4d}.a-card-head{background:#fff}
+@media(max-width:760px){.a-page-head h1{font-size:1.5rem}.a-main{overflow-x:hidden}.a-form-layout{grid-template-columns:1fr!important}.a-topbar-search{display:none!important}}
+.a-sidebar-toggle{position:absolute;right:12px;top:15px;z-index:2}.a-topbar-search{margin:0}.a-topbar-search input{outline-offset:1px}
+
+/* R4: denser, readable back-office cards and stable touch targets. */
+:root{--a-muted:#54685c;--a-border:#dce3d9;--a-radius:14px}
+.a-card,.a-stat{border:1px solid var(--a-border);border-radius:var(--a-radius)}
+.a-table-wrap{overscroll-behavior-inline:contain;scrollbar-width:thin}
+.a-table th{background:#eff3ed;color:#29483c;white-space:nowrap}
+.a-table td{vertical-align:middle}.a-table .a-prod-thumb{border-radius:9px;background:#f3f0e7}
+.a-btn,.a-input,.a-select{min-height:40px}
+.a-btn:focus-visible,.a-nav-item:focus-visible,.a-table a:focus-visible,button:focus-visible{outline:2px solid #906632;outline-offset:3px}
+@media(max-width:760px){.a-page-head{gap:12px;flex-wrap:wrap}.a-table-wrap{max-width:100%}.a-table{min-width:620px}.a-card-head{flex-wrap:wrap;gap:10px}.a-btn{min-height:44px}}
+/* Structured catalogue V5 */
+.publish-controls{display:grid;gap:12px;padding:4px 0 18px;margin-bottom:14px;border-bottom:1px solid var(--a-border)}
+.publish-controls label{display:flex;align-items:center;gap:8px;font-size:.85rem;font-weight:600;color:var(--a-ink)}
+.publish-controls input{width:17px;height:17px;accent-color:#193c34}
+.a-table th{background:#edf1e9;color:#405b4c}.a-card,.a-stat{border:1px solid var(--a-border);border-radius:15px}
+.a-table-wrap{overflow-x:auto;overscroll-behavior-inline:contain}
+.a-btn-primary{background:#1b4436}.a-btn-primary:hover{background:#2d5b48}
+.a-stat{border-top:3px solid #b39058}.a-nav-item.active{background:#e3ede2}.a-login-wrap{background:radial-gradient(ellipse at 20% 18%,#faf4e6,#e7eee1)}.a-login-box{border-top:4px solid #b39058;border-radius:20px}
+.a-btn:focus-visible,.a-nav-item:focus-visible,.a-table a:focus-visible{outline:2px solid #8b642e;outline-offset:3px}
+@media(max-width:760px){.a-table{min-width:590px}.a-page-head{flex-wrap:wrap;gap:12px}.a-card-head{flex-wrap:wrap;gap:8px}}
+/* V5.1 subtle entry and interaction motion for the back office. */
+@keyframes rl-admin-entry{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.a-page-head,.a-card,.a-stat,.a-login-box,.a-flash{animation:rl-admin-entry 380ms cubic-bezier(.22,.8,.3,1) backwards}
+.a-stat:nth-child(2){animation-delay:55ms}.a-stat:nth-child(3){animation-delay:110ms}.a-stat:nth-child(4){animation-delay:165ms}
+.a-btn,.a-nav-item,.a-tab,.a-input,.a-select,.a-textarea{transition:background 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease,transform 160ms ease}
+.a-btn:active{transform:scale(.975)}
+@media(prefers-reduced-motion:reduce){.a-page-head,.a-card,.a-stat,.a-login-box,.a-flash{animation:none!important}.a-btn:active{transform:none}}

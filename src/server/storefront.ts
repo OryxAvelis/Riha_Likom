@@ -1,0 +1,119 @@
+import {createHash,randomUUID} from 'node:crypto';
+import * as view from '../views/generated';
+import {helpers,isDemo,productImage,type ViewContext} from '../views/helpers';
+import {catalog,shopSettings,rate,placeOrder,findOrder,demoMode,type Product,type CartRow,type Customer} from './db';
+import {readState,saveState,checkCsrf,constantEqual,type State} from './session';
+const routes=['home','shop','product','cart','checkout','order','about','contact','info'] as const;
+type Page=typeof routes[number];
+const allowedPage=(x:string):x is Page=>(routes as readonly string[]).includes(x);
+const txt=(form:FormData,key:string)=>typeof form.get(key)==='string'?String(form.get(key)).trim():'';
+const int=(x:any)=>/^\d+$/.test(String(x))&&Number.isSafeInteger(Number(x))?Number(x):0;
+const bound=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
+const moneyRound=(v:number)=>Math.round(v*100)/100;
+export function cartRows(products:Product[],cart:State['cart']):CartRow[]{
+ return Object.entries(cart).flatMap(([id,qty])=>{const p=products.find(p=>p.id===Number(id)&&p.is_active);if(!p)return [];return [{...p,qty,stock:isDemo(p)?0:p.stock,subtotal:moneyRound(p.price*qty)}]});
+}
+export function quote(rows:CartRow[],fee:number,checkoutId:string){
+ return createHash('sha256').update(JSON.stringify([checkoutId,rows.map(r=>[r.id,r.qty,Math.round(r.price*100)]),Math.round(fee*100)])).digest('hex');
+}
+export function responseHeaders(){return new Headers({'Cache-Control':'private, no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()'});}
+function render(req:Request,s:State,html:string,status=200,h=responseHeaders()){
+ if(demoMode())html=html.replace('<main id="main-content">','<div style="padding:8px;text-align:center;color:#fff;background:#876131">APERÇU · données fictives · aucune commande réelle</div><main id="main-content">');
+ const storage=process.env.SUPABASE_URL;
+ if(storage){try{const origin=new URL(storage).origin; html=html.replace('</head>','<meta name="riha-image-origin" content="'+origin.replace(/[^\w:/.-]/g,'')+'"></head>');}catch{}}
+ saveState(req,h,s);return new Response(html,{status,headers:h});
+}
+export async function storefront(req:Request){
+ const s=readState(req),query=Object.fromEntries(new URL(req.url).searchParams.entries()),page=allowedPage(query.page||'home')?(query.page||'home') as Page:'home';
+ const ctx:ViewContext={lang:s.lang,csrf:s.csrf,cartState:s.cart,_GET:{...query,page},currentPage:page,flashMessages:s.flash||[]}; s.flash=[];
+ const {t,url}=helpers(ctx);
+ const flash=(type:string,message:string)=>s.flash=[{type,message}];
+ const go=(p:Page,params:Record<string,any>={})=>{const h=responseHeaders();h.set('Location',url(p,params));saveState(req,h,s);return new Response(null,{status:303,headers:h});};
+ try{
+   let f:FormData|undefined;
+   if(req.method==='POST'){
+    if(!['cart','checkout','order'].includes(page))return render(req,s,'Method not allowed',405);
+    f=await req.formData();
+    if(!checkCsrf(req,s,f))return render(req,s,t('Requête invalide. Veuillez réessayer.','طلب غير صالح. حاول من جديد.'),403);
+   }
+   // Static informational pages deliberately do not depend on live catalogue.
+   const title={home:t('Accueil','الرئيسية'),shop:t('Boutique','المتجر'),product:'',cart:t('Mon panier','سلة المشتريات'),checkout:t('Finaliser ma commande','إتمام الطلب'),order:t('Suivre ma commande','تتبع طلبي'),about:t('Notre histoire','قصتنا'),contact:t('Contact','اتصل بنا'),info:''};
+   ctx.pageTitle=title[page];
+   if(['about','contact','info'].includes(page)){
+    if(page==='info'){ctx.content=view.infoContent(ctx);ctx.topic=query.topic||'faq';if(!Object.hasOwn(ctx.content,ctx.topic))return go('home');ctx.pageTitle=ctx.content[ctx.topic].title;}
+    return render(req,s,view[page](ctx));
+   }
+   const [{products,categories},cfg]=await Promise.all([catalog(),shopSettings()]);
+   ctx.freeDelivery=cfg.free_delivery_threshold;
+   const feeFor=(sub:number)=>cfg.free_delivery_threshold>0&&sub>=cfg.free_delivery_threshold?0:cfg.delivery_fee;
+   const active=products.filter(p=>p.is_active);
+   const find=(id:number)=>active.find(p=>p.id===id);
+   const canBuy=(p:Product|undefined)=>!!p&&!isDemo(p)&&p.stock>0;
+   if(page==='home'){
+    ctx.categories=categories.map(c=>({...c,n:active.filter(p=>p.category_id===c.id).length}));
+    ctx.categoryImages={oud:'seed-1.svg',amber:'seed-4.svg',musk:'seed-6.svg',floral:'seed-9.svg',bakhoor:'seed-11.svg'};
+    const featured=active.filter(p=>p.featured);ctx.featured=(featured.length?featured:active).slice(0,4);
+   }else if(page==='shop'){
+    ctx.slug=categories.some(c=>c.slug===query.cat)?query.cat:'';
+    ctx.search=(query.q||'').trim().slice(0,100);ctx.available=query.available==='1';
+    ctx.sortLabels={new:t('Nouveautés','الأحدث'),price_asc:t('Prix croissant','السعر من الأقل'),price_desc:t('Prix décroissant','السعر من الأعلى'),name:t('Nom A – Z','الاسم أبجدياً')};
+    ctx.sort=Object.hasOwn(ctx.sortLabels,query.sort||'')?query.sort:'new';ctx.categories=categories;
+    const q=ctx.search.toLocaleLowerCase();
+    ctx.products=active.filter(p=>(!ctx.slug||p.cat_slug===ctx.slug)&&(!q||[p.name,p.description,p.cat_name].some(v=>String(v||'').toLocaleLowerCase().includes(q)))&&(!ctx.available||canBuy(p))).sort((a,b)=>ctx.sort==='price_asc'?a.price-b.price||b.id-a.id:ctx.sort==='price_desc'?b.price-a.price||b.id-a.id:ctx.sort==='name'?a.name.localeCompare(b.name):b.id-a.id);
+   }else if(page==='product'){
+    const p=find(int(query.id));if(!p){flash('err',t('Produit introuvable.','المنتج غير موجود.'));return go('shop');}
+    Object.assign(ctx,{p,pageTitle:p.name,image:productImage(p.image),isDemo:isDemo(p),relatedProducts:active.filter(x=>x.category_id===p.category_id&&x.id!==p.id).sort((a,b)=>Number(b.featured)-Number(a.featured)||b.id-a.id).slice(0,4)});
+   }else if(page==='cart'||page==='checkout'){
+    if(f&&page==='cart'){
+     const action=txt(f,'action');let limited=false;
+     if(action==='add'){
+      const id=int(f.get('product_id')),p=find(id),inCart=s.cart[id]||0;
+      if(!p||!canBuy(p)||inCart>=Math.min(p.stock,99)||(!inCart&&Object.keys(s.cart).length>=50)){flash('err',t('Ce produit est actuellement indisponible ou la quantité maximale est atteinte.','المنتج غير متوفر أو الكمية القصوى متوفرة بالفعل.'));}
+      else{s.cart[id]=bound(inCart+Math.max(1,int(f.get('qty'))),1,Math.min(99,p.stock));flash('ok',t('Produit ajouté au panier.','تمت إضافة المنتج للسلة.'));}
+      s.checkoutId=randomUUID();const ret=txt(f,'return_page');if(ret==='home')return go('home');if(ret==='shop')return go('shop',Object.fromEntries(['cat','q','sort','available'].filter(k=>f.has('return_'+k)).map(k=>[k,txt(f!,'return_'+k).slice(0,100)])));return go('product',{id});
+     }
+     if(action==='update'){
+      for(const [key,v] of f.entries()){const m=key.match(/^qty\[([1-9]\d*)\]$/);if(!m||!Object.hasOwn(s.cart,m[1]))continue;const p=find(int(m[1])),qty=int(v),max=p&&canBuy(p)?Math.min(p.stock,99):0;const valid=Math.min(qty,max);if(valid!==qty)limited=true;if(!valid)delete s.cart[m[1]];else s.cart[m[1]]=valid;}
+      flash(limited?'err':'ok',limited?t('Certaines quantités ont été ajustées selon le stock disponible.','تم تعديل الكميات حسب المخزون.'):t('Panier mis à jour.','تم تحديث السلة.'));
+     }else if(action==='remove'){delete s.cart[int(f.get('product_id'))];flash('ok',t('Produit retiré du panier.','تم حذف المنتج من السلة.'));}
+     else if(action==='clear'){s.cart={};flash('ok',t('Panier vidé.','تم إفراغ السلة.'));}
+     s.checkoutId=randomUUID();return go(action==='update'&&!limited&&txt(f,'next')==='checkout'&&Object.keys(s.cart).length?'checkout':'cart');
+    }
+    const rows=cartRows(active,s.cart);
+    const removed=Object.keys(s.cart).filter(id=>!rows.some(r=>r.id===Number(id)));
+    if(removed.length){for(const id of removed)delete s.cart[id];s.checkoutId=randomUUID();flash('err',t('Un article indisponible a été retiré du panier.','تم حذف عنصر غير متوفر من السلة.'));return go('cart');}
+    const subtotal=moneyRound(rows.reduce((n,r)=>n+r.subtotal,0)),fee=feeFor(subtotal);
+    Object.assign(ctx,{rows,subtotal,shippingFee:fee,fee,itemCount:rows.reduce((n,r)=>n+r.qty,0),shippingProgress:cfg.free_delivery_threshold?Math.min(100,subtotal/cfg.free_delivery_threshold*100):100});
+    if(page==='checkout'){
+     if(!rows.length)return go('cart');
+     s.checkoutId||=randomUUID();ctx.quote=quote(rows,fee,s.checkoutId);const errors:string[]=[];
+     const old:Customer={customer_name:'',phone:'',city:'',address:'',notes:''};
+     if(f){for(const k of Object.keys(old) as (keyof Customer)[])old[k]=txt(f,k);
+      const len=(x:string)=>[...x].length;
+      if(!constantEqual(ctx.quote,txt(f,'quote')))errors.push(t('Votre panier ou le prix a changé. Vérifiez le nouveau total avant de confirmer.','تغيرت السلة أو السعر. راجع المجموع قبل التأكيد.'));
+      if(rows.some(r=>r.stock<r.qty))errors.push(t('Stock insuffisant. Vérifiez le panier.','مخزون غير كاف. راجع السلة.'));
+      if(len(old.customer_name)<3||len(old.customer_name)>120)errors.push(t('Veuillez indiquer votre nom complet.','يرجى إدخال اسمك الكامل.'));
+      if(!/^\+?[0-9\s-]+$/.test(old.phone)||!/^\+?\d{9,15}$/.test(old.phone.replace(/[\s-]/g,'')))errors.push(t('Veuillez indiquer un numéro de téléphone valide.','يرجى إدخال رقم هاتف صحيح.'));
+      if(!old.city||len(old.city)>80||len(old.address)<5||len(old.address)>255||len(old.notes)>500)errors.push(t('Veuillez vérifier votre ville, adresse et remarques.','يرجى مراجعة المدينة والعنوان والملاحظات.'));
+      if(!errors.length){
+       if(demoMode())errors.push(t('Aperçu uniquement : aucune commande réelle.','عرض فقط، لا يمكن تسجيل طلب حقيقي.'));
+       else if(!await rate(req,'checkout'))errors.push(t('Trop de tentatives. Réessayez plus tard.','محاولات كثيرة. أعد المحاولة لاحقاً.'));
+       else try{const placed=await placeOrder(s.checkoutId,{...old,phone:old.phone.replace(/[\s-]/g,'')},rows,subtotal,fee);s.cart={};s.lastTracking=placed.tracking_code;s.checkoutId=randomUUID();return go('order');}catch{errors.push(t('Impossible d’enregistrer la commande. Le stock ou le prix a peut-être changé. Vérifiez le panier.','تعذر تسجيل الطلب. راجع المخزون والسعر في السلة.'));}
+      }
+     }
+     Object.assign(ctx,{errors,old});
+    }
+   }else if(page==='order'){
+    let code=query.lookup?'':s.lastTracking||'',lookupError='',oldId='',oldPhone='',tracked=null;
+    if(f){
+     code=txt(f,'tracking_code').toLowerCase();oldId=txt(f,'order_id');oldPhone=txt(f,'phone');
+     if(!await rate(req,'order_lookup',10,600))lookupError=t('Trop de tentatives. Réessayez plus tard.','محاولات كثيرة. أعد المحاولة لاحقاً.');
+     else if(/^[a-f0-9]{32}$/.test(code))tracked=await findOrder(code);
+     else if(!code&&int(oldId)&&/^\+?\d{9,15}$/.test(oldPhone.replace(/[\s-]/g,'')))tracked=await findOrder('',int(oldId),oldPhone.replace(/[\s-]/g,''));
+     if(!tracked&&!lookupError)lookupError=t('Commande introuvable. Vérifiez vos informations.','لم نعثر على الطلب. تحقق من معلوماتك.');
+    }else if(/^[a-f0-9]{32}$/.test(code))tracked=await findOrder(code);
+    Object.assign(ctx,{order:tracked?.order||null,orderId:tracked?.order.id||0,itemRows:tracked?.itemRows||[],events:tracked?.events||[],lookupError,oldId,oldPhone,statusLabels:{new:t('En attente de confirmation','في انتظار التأكيد'),confirmed:t('Confirmée','تم التأكيد'),delivered:t('Livrée','تم التوصيل'),cancelled:t('Annulée','ملغى')}});
+   }
+   return render(req,s,view[page](ctx));
+ }catch(error){console.error('Storefront error:',error instanceof Error?error.message:'unknown');return render(req,s,'<!doctype html><html lang="fr"><meta charset="utf-8"><title>Riha Likom</title><body><h1>Riha Likom</h1><p>La boutique est temporairement indisponible. Vérifiez la configuration Supabase.</p></body></html>',503);}
+}
