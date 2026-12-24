@@ -82,7 +82,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  await page.goto(base+'/admin/placements.php');
  const iframe=page.frameLocator('#store-frame');await iframe.locator('.pe-edit-slot').first().waitFor();
  await page.locator('.pe-product[data-product-id="1"]').click();
- await page.locator('#position-select').selectOption('0');await page.locator('#place-product').click();
+ await page.getByRole('button',{name:/Choisir la place 1/}).click();
  await page.locator('#page-shop').click();await iframe.locator('.pe-edit-slot').first().waitFor();
  await page.locator('.pe-product[data-product-id="2"]').click();
  await page.locator('#position-select').selectOption('0');await page.locator('#place-product').click();

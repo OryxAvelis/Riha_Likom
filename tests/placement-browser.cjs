@@ -10,6 +10,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8766';
  await page.goto(base+'/admin/placements.php');const f=page.frameLocator('#store-frame');
  await f.locator('.pe-edit-slot').first().waitFor();
  assert.equal(await f.locator('.pe-edit-slot').count(),4);
+ assert.equal(await page.locator('.pe-quick-slot').count(),4);assert.equal(await page.locator('.pe-quick-slot:enabled').count(),0);assert.equal(await page.locator('#publish').isEnabled(),false);
  assert.equal(await f.locator('.pe-edit-grid').evaluate(e=>getComputedStyle(e).display),'grid');
  assert.equal(await f.locator('.pe-edit-grid').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),4);
  const before=await f.locator('.pe-edit-slot').evaluateAll(els=>els.map(x=>x.dataset.productId));
@@ -33,12 +34,13 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8766';
  await page.locator('#publish').click();await page.getByText('Disposition publiée dans cet aperçu uniquement.',{exact:false}).waitFor();
  await page.goto(base+'/index.php?page=shop');assert.equal(await page.locator('.product-card [data-favorite-id]').first().getAttribute('data-favorite-id'),'2');
  await page.goto(base+'/index.php?page=shop&sort=price_asc');assert.notEqual(await page.locator('.product-card [data-favorite-id]').first().getAttribute('data-favorite-id'),'2');
- await page.goto(base+'/admin/placements.php');await page.locator('.pe-product[data-product-id="15"]').click();await page.locator('#position-select').selectOption('2');await page.locator('#place-product').click();assert.ok(await page.locator('#publish').isEnabled());await page.locator('#undo').click();assert.ok(await page.locator('#publish').isDisabled());
- await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.goto(base+'/admin/placements.php');await page.locator('.pe-product[data-product-id="15"]').click();await page.getByRole('button',{name:/Choisir la place 3/}).click();await page.getByText(/est en place 3/).waitFor();assert.ok(await page.locator('#publish').isEnabled());await page.locator('#undo').click();assert.ok(await page.locator('#publish').isDisabled());
+ await page.setViewportSize({width:390,height:844});await page.reload();await f.locator('.pe-edit-slot').first().waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(await page.locator('#store-frame').evaluate(el=>el.contentWindow.innerWidth),390);
+ await page.locator('#product-search').fill('Oud Indien');await page.locator('.pe-product[data-product-id="2"]').click();await page.getByRole('button',{name:/Choisir la place 1/}).click();assert.equal(await f.locator('.pe-edit-slot').first().getAttribute('data-product-id'),'2');assert.ok(await page.locator('#publish').isEnabled());const saveBox=await page.locator('#publish').boundingBox();assert.ok(saveBox.y+saveBox.height<=844);if(process.env.MOBILE_CAPTURE)await page.screenshot({path:process.env.MOBILE_CAPTURE,animations:'disabled'});await page.locator('#undo').click();
  // A second independent browser context gets unchanged default fixture order.
  const other=await browser.newPage();await other.route('https://**/*',r=>r.abort());await other.goto(base+'/');assert.deepEqual(await other.locator('.featured-section [data-favorite-id]').evaluateAll(els=>els.map(x=>x.dataset.favoriteId)),['15','14','13','11']);
  // Direct simulated publish without CSRF is denied; no actual business record is changed.
  const denied=await page.request.post(base+'/admin/placements.php',{form:{version:'1',home_order:'[15]',shop_order:'[1]'}});assert.equal(denied.status(),403);
- assert.deepEqual(errors,[]);console.log('PASS visual cross-frame drag and drop, exact home publication, shop positioning, manual sort, mobile, undo, isolated demo cookie and CSRF');
+ assert.deepEqual(errors,[]);console.log('PASS guided tap-to-place, sticky mobile save, visual cross-frame drag and drop, exact home publication, shop positioning, manual sort, mobile, undo, isolated demo cookie and CSRF');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
