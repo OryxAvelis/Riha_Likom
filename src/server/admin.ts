@@ -24,12 +24,49 @@ function viewAdmin(page:Page,c:ViewContext,admin:any,count:number){
  // Original source uses relative links; anchor actions require the /admin/ base even at /admin.
  return html.replace('</head>','<base href="/admin/"></head>');
 }
+// Explicit noncommercial preview: separate from live authorization. No database calls or mutations.
+async function previewAdmin(req:Request,page:Page,ctx:ViewContext,s:State,h:Headers){
+ const u=new URL(req.url);
+ const finish=(html:string,status=200)=>{saveState(req,h,s);return new Response(html,{status,headers:h});};
+ if(req.method!=='GET')return finish('Aperçu uniquement : aucune modification enregistrée.',405);
+ const sample=await catalog(true); // RIHA_PREVIEW_ONLY guarantees catalog() uses fixture data.
+ const products=sample.products.map((p,i)=>({...p,stock:[8,3,12,0,6,14][i%6],is_demo:true}));
+ const statusLabels={new:'Nouvelle',confirmed:'Confirmée',delivered:'Livrée',cancelled:'Annulée'};
+ const statusClass={new:'a-badge-new',confirmed:'a-badge-confirmed',delivered:'a-badge-delivered',cancelled:'a-badge-cancelled'};
+ const statuses=['new','confirmed','delivered','cancelled'] as const;
+ const orders=statuses.map((status,i)=>({id:1004-i,customer_name:'Client démo '+String.fromCharCode(65+i),phone:'0600000000',city:['Casablanca','Rabat','Marrakech','Fès'][i],address:'Adresse fictive — démonstration',notes:'Aucune commande réelle',subtotal:products[i].price,delivery_fee:products[i].price>=500?0:30,total:products[i].price+(products[i].price>=500?0:30),status,created_at:'2026-12-'+(24-i)+' 12:30:00',inventory_managed:false}));
+ const itemsByOrder=Object.fromEntries(orders.map((o,i)=>[o.id,[{product_name:products[i].name,quantity:1,unit_price:products[i].price}]]));
+ const identity={username:'Administrateur démo',user_id:'preview-only'};
+ ctx._SESSION={admin_username:identity.username};
+ const count=orders.filter(o=>o.status==='new').length;
+ if(page==='logout')page='dashboard';
+ if(page==='index')page=u.searchParams.has('login')?'index':'dashboard';
+ Object.assign(ctx,{statusLabels,statusClass,ordersNew:count,flashMessages:[]});
+ if(page==='dashboard')Object.assign(ctx,{products:products.length,ordersTotal:orders.length,revenue:orders.filter(o=>['confirmed','delivered'].includes(o.status)).reduce((sum,o)=>sum+o.total,0),recentOrders:orders});
+ if(page==='products'){
+  const editId=idOf(u.searchParams.get('edit'));const editing=products.find(p=>p.id===editId)||null;
+  const productSearch=(u.searchParams.get('q')||'').trim().slice(0,100);const showForm=u.searchParams.has('new')||Boolean(editing);
+  Object.assign(ctx,{categories:sample.categories,products:products.filter(p=>(p.name+' '+p.cat_name).toLowerCase().includes(productSearch.toLowerCase())),productSearch,showForm,editing});
+ }
+ if(page==='orders'){const filter=Object.hasOwn(statusLabels,u.searchParams.get('status')||'')?u.searchParams.get('status'):'';Object.assign(ctx,{orders:orders.filter(o=>!filter||o.status===filter),itemsByOrder,filter});}
+ let html=viewAdmin(page,ctx,page==='index'?null:identity,count);
+ const notice='<div class="a-flash ok" role="status" style="margin-bottom:18px">APERÇU ADMINISTRATEUR · Données fictives · aucune modification réelle</div>';
+ if(page==='index')html=html.replace('<div class="a-login-box">','<div class="a-login-box">'+notice+'<a class="a-btn a-btn-primary" href="/admin/">Explorer la démonstration →</a>');
+ else html=html.replace(/(<main class="a-main[^"]*">)/,'$1'+notice);
+ html=html.replace('<div class="a-sidebar-status">Boutique en ligne active</div>','<div class="a-sidebar-status">Mode démonstration</div>');
+ // GET navigation and live form previews work; a capture handler guards any POST button.
+ const script='<script>document.querySelectorAll("input[type=password]").forEach(x=>{x.disabled=true;x.placeholder="Aperçu uniquement";});document.addEventListener("submit",function(e){const f=e.target;if(f&&String(f.method).toLowerCase()==="post"){e.preventDefault();e.stopImmediatePropagation();const box=document.createElement("div");box.className="a-flash ok";box.setAttribute("role","status");box.textContent="Aperçu uniquement : aucune modification réelle enregistrée.";const main=document.querySelector(".a-main,.a-login-box");if(main){main.prepend(box);box.scrollIntoView({behavior:"smooth",block:"nearest"});setTimeout(()=>box.remove(),4500);}}},true);</script>';
+ html=html.replace('</body>',script+'</body>');
+ return finish(html);
+}
 async function imageUpload(f:FormData){const file=f.get('image');if(!(file instanceof File)||!file.size)return null;if(file.size>3*1024*1024)throw Error('Image trop volumineuse.');const bytes=new Uint8Array(await file.arrayBuffer());let ext:string,mime:string; if(bytes[0]===255&&bytes[1]===216&&bytes[2]===255){ext='jpg';mime='image/jpeg';}else if(bytes.slice(0,8).join(',')==='137,80,78,71,13,10,26,10'){ext='png';mime='image/png';}else if(Buffer.from(bytes.slice(0,4)).toString()==='RIFF'&&Buffer.from(bytes.slice(8,12)).toString()==='WEBP'){ext='webp';mime='image/webp';}else throw Error('Format non supporté.');const name=randomBytes(18).toString('hex')+'.'+ext;result(await db().storage.from('product-images').upload(name,bytes,{contentType:mime,upsert:false}));return name;}
 export async function adminRoute(req:Request){
  const s=readState(req),h=responseHeaders(),u=new URL(req.url),slug=u.pathname.replace(/^\/admin\/?/,'').replace(/\.php$/,'').replace(/\/$/,'')||'index';
  const page=(pages as readonly string[]).includes(slug)?slug as Page:'index';
  h.set('X-Robots-Tag','noindex, nofollow, noarchive');
  const ctx:ViewContext={lang:'fr',csrf:s.csrf,cartState:s.cart,_GET:Object.fromEntries(u.searchParams),currentPage:page,flashMessages:s.flash||[]};s.flash=[];
+ // The private demo contains synthetic data only and can never grant live admin access.
+ if(process.env.RIHA_PREVIEW_ONLY==='1')return previewAdmin(req,page,ctx,s,h);
  const flash=(type:string,message:string)=>s.flash=[{type,message}];
  const go=(dest:Page,extra='')=>{h.set('Location','/admin/'+(dest==='index'?'':dest+'.php')+extra);saveState(req,h,s);return new Response(null,{status:303,headers:h});};
  const finish=(html:string,status=200)=>{saveState(req,h,s);return new Response(html,{status,headers:h});};
