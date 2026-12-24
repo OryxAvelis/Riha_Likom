@@ -28,6 +28,7 @@ async function imageUpload(f:FormData){const file=f.get('image');if(!(file insta
 export async function adminRoute(req:Request){
  const s=readState(req),h=responseHeaders(),u=new URL(req.url),slug=u.pathname.replace(/^\/admin\/?/,'').replace(/\.php$/,'').replace(/\/$/,'')||'index';
  const page=(pages as readonly string[]).includes(slug)?slug as Page:'index';
+ h.set('X-Robots-Tag','noindex, nofollow, noarchive');
  const ctx:ViewContext={lang:'fr',csrf:s.csrf,cartState:s.cart,_GET:Object.fromEntries(u.searchParams),currentPage:page,flashMessages:s.flash||[]};s.flash=[];
  const flash=(type:string,message:string)=>s.flash=[{type,message}];
  const go=(dest:Page,extra='')=>{h.set('Location','/admin/'+(dest==='index'?'':dest+'.php')+extra);saveState(req,h,s);return new Response(null,{status:303,headers:h});};

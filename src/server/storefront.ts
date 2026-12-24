@@ -18,7 +18,7 @@ export function quote(rows:CartRow[],fee:number,checkoutId:string){
 }
 export function responseHeaders(){return new Headers({'Cache-Control':'private, no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()'});}
 function render(req:Request,s:State,html:string,status=200,h=responseHeaders()){
- if(demoMode())html=html.replace('<main id="main-content">','<div style="padding:8px;text-align:center;color:#fff;background:#876131">APERÇU · données fictives · aucune commande réelle</div><main id="main-content">');
+ if(demoMode()){h.set('X-Robots-Tag','noindex, nofollow, noarchive');html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>').replace('<main id="main-content">','<div style="padding:8px;text-align:center;color:#fff;background:#876131">APERÇU NON COMMERCIAL · données fictives · aucune commande réelle</div><main id="main-content">');}
  const storage=process.env.SUPABASE_URL;
  if(storage){try{const origin=new URL(storage).origin; html=html.replace('</head>','<meta name="riha-image-origin" content="'+origin.replace(/[^\w:/.-]/g,'')+'"></head>');}catch{}}
  saveState(req,h,s);return new Response(html,{status,headers:h});

@@ -5,7 +5,7 @@ export interface Product {id:number;category_id:number;name:string;description:s
 export interface Category {id:number;name:string;slug:string;n?:number}
 export type Customer={customer_name:string;phone:string;city:string;address:string;notes:string};
 export type CartRow=Product & {qty:number;subtotal:number};
-export const demoMode=()=>process.env.RIHA_DEMO==='1' && process.env.VERCEL_ENV!=='production';
+export const demoMode=()=>process.env.RIHA_PREVIEW_ONLY==='1' || (process.env.RIHA_DEMO==='1' && process.env.VERCEL_ENV!=='production');
 export const configured=()=>Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_SERVICE_ROLE_KEY&&process.env.SUPABASE_PUBLISHABLE_KEY);
 export function db(){if(!configured())throw new Error('Supabase is not configured');return createClient(process.env.SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});}
 export function auth(){if(!configured())throw new Error('Supabase is not configured');return createClient(process.env.SUPABASE_URL!,process.env.SUPABASE_PUBLISHABLE_KEY!,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});}
