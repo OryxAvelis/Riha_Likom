@@ -7,10 +7,11 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/database.test.cjs",
+    "test": "node --test tests/database.test.cjs tests/placement-db.test.cjs",
     "test:browser": "node tests/browser.cjs",
     "migrate:mysql": "node scripts/migrate-mysql.mjs",
-    "test:integration": "node tests/integration.cjs"
+    "test:integration": "node tests/integration.cjs",
+    "test:placement": "node tests/placement-browser.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.89.0",

@@ -3,6 +3,7 @@ import * as view from '../views/generated';
 import {helpers,isDemo,productImage,type ViewContext} from '../views/helpers';
 import {catalog,shopSettings,rate,placeOrder,findOrder,demoMode,type Product,type CartRow,type Customer} from './db';
 import {readState,saveState,checkCsrf,constantEqual,type State} from './session';
+import {readLayout,homeProducts,shopProducts,EMPTY_LAYOUT} from './placements';
 const routes=['home','shop','product','cart','checkout','order','about','contact','info'] as const;
 type Page=typeof routes[number];
 const allowedPage=(x:string):x is Page=>(routes as readonly string[]).includes(x);
@@ -43,7 +44,7 @@ export async function storefront(req:Request){
     if(page==='info'){ctx.content=view.infoContent(ctx);ctx.topic=query.topic||'faq';if(!Object.hasOwn(ctx.content,ctx.topic))return go('home');ctx.pageTitle=ctx.content[ctx.topic].title;}
     return render(req,s,view[page](ctx));
    }
-   const [{products,categories},cfg]=await Promise.all([catalog(),shopSettings()]);
+   const [{products,categories},cfg,layout]=await Promise.all([catalog(),shopSettings(),page==='home'||page==='shop'?readLayout(s):Promise.resolve(EMPTY_LAYOUT)]);
    ctx.freeDelivery=cfg.free_delivery_threshold;
    const feeFor=(sub:number)=>cfg.free_delivery_threshold>0&&sub>=cfg.free_delivery_threshold?0:cfg.delivery_fee;
    const active=products.filter(p=>p.is_active);
@@ -52,14 +53,16 @@ export async function storefront(req:Request){
    if(page==='home'){
     ctx.categories=categories.map(c=>({...c,n:active.filter(p=>p.category_id===c.id).length}));
     ctx.categoryImages={oud:'seed-1.svg',amber:'seed-4.svg',musk:'seed-6.svg',floral:'seed-9.svg',bakhoor:'seed-11.svg'};
-    const featured=active.filter(p=>p.featured);ctx.featured=(featured.length?featured:active).slice(0,4);
+    ctx.featured=homeProducts(active,layout);
    }else if(page==='shop'){
     ctx.slug=categories.some(c=>c.slug===query.cat)?query.cat:'';
     ctx.search=(query.q||'').trim().slice(0,100);ctx.available=query.available==='1';
     ctx.sortLabels={new:t('Nouveautés','الأحدث'),price_asc:t('Prix croissant','السعر من الأقل'),price_desc:t('Prix décroissant','السعر من الأعلى'),name:t('Nom A – Z','الاسم أبجدياً')};
-    ctx.sort=Object.hasOwn(ctx.sortLabels,query.sort||'')?query.sort:'new';ctx.categories=categories;
+    if(layout.shop_order!==null)ctx.sortLabels={selection:t('Sélection de la boutique','اختيار المتجر'),...ctx.sortLabels};
+    ctx.sort=Object.hasOwn(ctx.sortLabels,query.sort||'')?query.sort:(layout.shop_order!==null?'selection':'new');ctx.categories=categories;
     const q=ctx.search.toLocaleLowerCase();
-    ctx.products=active.filter(p=>(!ctx.slug||p.cat_slug===ctx.slug)&&(!q||[p.name,p.description,p.cat_name].some(v=>String(v||'').toLocaleLowerCase().includes(q)))&&(!ctx.available||canBuy(p))).sort((a,b)=>ctx.sort==='price_asc'?a.price-b.price||b.id-a.id:ctx.sort==='price_desc'?b.price-a.price||b.id-a.id:ctx.sort==='name'?a.name.localeCompare(b.name):b.id-a.id);
+    const selected=ctx.sort==='selection'?shopProducts(active,layout):active;
+    ctx.products=selected.filter(p=>(!ctx.slug||p.cat_slug===ctx.slug)&&(!q||[p.name,p.description,p.cat_name].some(v=>String(v||'').toLocaleLowerCase().includes(q)))&&(!ctx.available||canBuy(p))).sort((a,b)=>ctx.sort==='selection'?0:ctx.sort==='price_asc'?a.price-b.price||b.id-a.id:ctx.sort==='price_desc'?b.price-a.price||b.id-a.id:ctx.sort==='name'?a.name.localeCompare(b.name):b.id-a.id);
    }else if(page==='product'){
     const p=find(int(query.id));if(!p){flash('err',t('Produit introuvable.','المنتج غير موجود.'));return go('shop');}
     Object.assign(ctx,{p,pageTitle:p.name,image:productImage(p.image),isDemo:isDemo(p),relatedProducts:active.filter(x=>x.category_id===p.category_id&&x.id!==p.id).sort((a,b)=>Number(b.featured)-Number(a.featured)||b.id-a.id).slice(0,4)});

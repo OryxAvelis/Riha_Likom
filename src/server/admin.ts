@@ -5,24 +5,59 @@ import {helpers,type ViewContext} from '../views/helpers';
 import {auth,db,configured,demoMode,catalog,orderList,adminIdentity,rate,result} from './db';
 import {readState,saveState,checkCsrf,setCookie,cookie,type State} from './session';
 import {responseHeaders} from './storefront';
+import {placementEditor} from '../views/placement-editor';
+import {readLayout,parsePlacement,publishLayout,parsePreviewLayout,type Layout} from './placements';
 const text=(f:FormData,k:string)=>typeof f.get(k)==='string'?String(f.get(k)).trim():'';
 const idOf=(v:any)=>/^\d+$/.test(String(v))&&Number.isSafeInteger(Number(v))?Number(v):0;
-const pages=['index','dashboard','products','orders','settings','logout'] as const;
+const pages=['index','dashboard','products','orders','settings','logout','placements'] as const;
 type Page=typeof pages[number];
-const titles={index:'Connexion',dashboard:"Vue d’ensemble",products:'Produits',orders:'Commandes',settings:'Paramètres',logout:'Déconnexion'};
+const titles={index:'Connexion',dashboard:"Vue d’ensemble",products:'Produits',orders:'Commandes',settings:'Paramètres',logout:'Déconnexion',placements:'Éditeur de placement'};
 function viewAdmin(page:Page,c:ViewContext,admin:any,count:number){
  const {e,csrf_field}=helpers(c);
  const authHeader=shell.header.replaceAll('RIHA_TITLE',e(titles[page])).replaceAll('RIHA_USERNAME',e(admin?.username)).replace('<div class="a-avatar">RI</div>','<div class="a-avatar">'+e(String(admin?.username||'AD').slice(0,2).toUpperCase())+'</div>').replace('123456',e(count)).replace(count===0?'<span class="a-nav-badge">0</span>':'__never__','').replace(count===0?'<span class="a-notif-dot"></span>':'__never__','').replace('class="a-nav-item active"','class="a-nav-item"').replace('class="a-nav-item" href="'+page+'.php"','class="a-nav-item active" href="'+page+'.php"').replace('<main class="a-main">','<main class="a-main'+(c.showForm?' has-action-bar':'')+'">');
- const top=admin?authHeader:shell.loginHeader;
+ const placementNav='<a class="a-nav-item'+(page==='placements'?' active':'')+'" href="placements.php"><span style="font-size:17px" aria-hidden="true">☷</span> Placement visuel</a>';
+ const top=admin?authHeader.replace('<span class="a-nav-section" style="margin-top:8px">Paramètres</span>',placementNav+'<span class="a-nav-section" style="margin-top:8px">Paramètres</span>'):shell.loginHeader;
  const flash=(c.flashMessages||[]).map(x=>'<div class="a-flash '+e(x.type)+'">'+e(x.message)+'</div>').join('');
  const main=page==='logout'?'<div class="a-card"><div class="a-card-body"><h1>Déconnexion</h1><form method="post">'+csrf_field()+'<button class="a-btn a-btn-primary">Se déconnecter</button></form></div></div>':view['admin_'+page as keyof typeof view](c as never);
- let html=top+flash+main+(admin?shell.footer:shell.loginFooter);
+ const placementLink=admin&&['products','dashboard'].includes(page)?'<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><a class="a-btn a-btn-secondary" href="/admin/placements.php'+(c.editing?.id?'?product='+e(c.editing.id):'')+'">☷ Éditeur de placement visuel →</a></div>':'';
+ let html=top+flash+placementLink+main+(admin?shell.footer:shell.loginFooter);
+ if(page==='products'&&c.showForm&&process.env.RIHA_PREVIEW_ONLY!=='1')html=html.replace('<div class="a-action-bar">','<div class="a-action-bar"><button form="product-form" name="after_save" value="placement" type="submit" class="a-btn a-btn-secondary">Enregistrer et placer →</button>');
  // Auth uses an email credential behind the existing username field. Accept both.
  html=html.replace('Nom d\'utilisateur</label>','Nom d\'utilisateur ou e-mail</label>');
  html=html.replaceAll('src="../https://','src="https://').replaceAll('src="..//','src="/');
  if(page==='settings')html=html.replace('<div class="a-field">\n                    <label for="new_password">','<div class="a-field"><label for="current_password">Mot de passe actuel</label><input id="current_password" name="current_password" type="password" class="a-input" required autocomplete="current-password"></div><div class="a-field">\n                    <label for="new_password">');
  // Original source uses relative links; anchor actions require the /admin/ base even at /admin.
  return html.replace('</head>','<base href="/admin/"></head>');
+}
+async function placementsResponse(req:Request,ctx:ViewContext,s:State,h:Headers,identity:any,existingForm?:FormData){
+ const preview=process.env.RIHA_PREVIEW_ONLY==='1';
+ const reply=(html:string,status=200)=>{saveState(req,h,s);return new Response(html,{status,headers:h});};
+ if(!preview&&!identity)return reply('Authentification requise.',403);
+ try{
+  const {products,categories}=await catalog(true);
+  let layout:Layout=await readLayout(s,!preview);
+  if(req.method==='POST'){
+   const f=existingForm||await req.formData();
+   if(!checkCsrf(req,s,f))return reply('Requête invalide.',403);
+   try{
+    const submitted=parsePlacement(f,products,preview?50:5000);
+    if(preview){
+     const current=parsePreviewLayout(s.previewLayout);
+     if((current?.version||0)!==submitted.version)throw Error('Le brouillon a changé. Actualisez l’éditeur.');
+     s.previewLayout={...submitted,version:submitted.version+1};
+     s.flash=[{type:'ok',message:'Disposition publiée dans cet aperçu uniquement. Ouvrez la boutique pour voir les positions.'}];
+    }else{
+     await publishLayout(submitted,identity.user_id);
+     s.flash=[{type:'ok',message:'Disposition publiée dans la boutique.'}];
+    }
+    h.set('Location','/admin/placements.php');saveState(req,h,s);return new Response(null,{status:303,headers:h});
+   }catch(error){
+    ctx.flashMessages=[{type:'err',message:error instanceof Error?error.message:'Impossible de publier.'}];
+    layout=await readLayout(s,!preview);
+   }
+  }
+  return reply(placementEditor(ctx,categories,products,layout,preview,idOf(new URL(req.url).searchParams.get('product'))));
+ }catch(error){console.error('Placement editor error',error instanceof Error?error.message:'unknown');return reply('Éditeur indisponible. Vérifiez la migration Supabase. <a href="/admin/">Retour</a>',503);}
 }
 // Explicit noncommercial preview: separate from live authorization. No database calls or mutations.
 async function previewAdmin(req:Request,page:Page,ctx:ViewContext,s:State,h:Headers){
@@ -66,7 +101,7 @@ export async function adminRoute(req:Request){
  h.set('X-Robots-Tag','noindex, nofollow, noarchive');
  const ctx:ViewContext={lang:'fr',csrf:s.csrf,cartState:s.cart,_GET:Object.fromEntries(u.searchParams),currentPage:page,flashMessages:s.flash||[]};s.flash=[];
  // The private demo contains synthetic data only and can never grant live admin access.
- if(process.env.RIHA_PREVIEW_ONLY==='1')return previewAdmin(req,page,ctx,s,h);
+ if(process.env.RIHA_PREVIEW_ONLY==='1')return page==='placements'?placementsResponse(req,ctx,s,h,null):previewAdmin(req,page,ctx,s,h);
  const flash=(type:string,message:string)=>s.flash=[{type,message}];
  const go=(dest:Page,extra='')=>{h.set('Location','/admin/'+(dest==='index'?'':dest+'.php')+extra);saveState(req,h,s);return new Response(null,{status:303,headers:h});};
  const finish=(html:string,status=200)=>{saveState(req,h,s);return new Response(html,{status,headers:h});};
@@ -98,6 +133,7 @@ export async function adminRoute(req:Request){
    return finish(viewAdmin('index',{...ctx,error},null,0));
   }
   if(!identity)return go('index');
+  if(page==='placements')return placementsResponse(req,ctx,s,h,identity,f);
   ctx._SESSION={admin_username:identity.username};
   if(page==='logout'){if(!f)return finish(viewAdmin(page,ctx,identity,0));const c=auth();await c.auth.setSession({access_token:access,refresh_token:refresh});await c.auth.signOut({scope:'local'});clear();s.csrf=randomBytes(24).toString('hex');return go('index');}
   if(f){
@@ -111,8 +147,8 @@ export async function adminRoute(req:Request){
       const existing=id?result<any>(await db().from('products').select('*').eq('id',id).single()):null;
       if(existing&&(String(existing.updated_at)!==text(f,'edit_version')||String(existing.stock)!==text(f,'original_stock')))throw Error('Le produit a changé. Rechargez le formulaire.');
       newImage=await imageUpload(f);const image=newImage||(f.has('remove_image')?null:existing?.image||null);
-      result(await db().rpc('riha_save_product',{p_id:id||null,p_product:{name,description,category_id,price,stock,image,featured:f.has('is_active')&&text(f,'publish_status')==='published',is_active:f.has('is_active'),is_demo:f.has('is_demo'),expected_updated_at:existing?.updated_at||null,expected_stock:existing?.stock??null},p_admin:identity.user_id}));
-      newImage=null;flash('ok','Produit enregistré.');
+      const savedId=result<any>(await db().rpc('riha_save_product',{p_id:id||null,p_product:{name,description,category_id,price,stock,image,featured:f.has('is_active')&&text(f,'publish_status')==='published',is_active:f.has('is_active'),is_demo:f.has('is_demo'),expected_updated_at:existing?.updated_at||null,expected_stock:existing?.stock??null},p_admin:identity.user_id}));
+      newImage=null;flash('ok','Produit enregistré.');if(text(f,'after_save')==='placement')return go('placements','?product='+encodeURIComponent(String(savedId)));
      }
     }catch(e){if(newImage)await db().storage.from('product-images').remove([newImage]);flash('err',e instanceof Error?e.message:'Impossible d’enregistrer.');}
     return go('products');

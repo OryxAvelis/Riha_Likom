@@ -31,7 +31,7 @@ For a private review deployment only, set RIHA_PREVIEW_ONLY=1. This mode intenti
 
 ## Vercel + Supabase setup (new staging project first)
 
-1. Create an empty staging Supabase project in your own account. Apply `supabase/migrations/001_riha_likom.sql` via SQL Editor. Review the SQL first. This initializes a new database; **do not apply to your existing live data without a backup**.
+1. Create an empty staging Supabase project in your own account. Apply `supabase/migrations/001_riha_likom.sql` then `supabase/migrations/002_product_placements.sql` via SQL Editor. Review the SQL first. This initializes a new database; **do not apply to your existing live data without a backup**.
 2. If you have a real MySQL catalogue/orders, **do not seed** it. See migration steps below. For a new empty shop only, run `supabase/seed_categories.sql`. Optional test-only sample catalogue is `supabase/demo_catalog.sql`.
 3. In Supabase **Authentication → Users**, create your first verified admin with your own email/password. Copy its UUID and run (substitute your actual UUID and username):
    ```sql
@@ -73,6 +73,12 @@ docs/
   validation.md
   migration.md
 ```
+
+## Visual placement editor
+Open the admin panel → **Placement visuel** or the product manager → **Éditeur de placement visuel**. Owners can also use **Enregistrer et placer** on the real product form. The center shows the actual storefront templates, with desktop/mobile preview and four featured positions on the home page or all active catalogue positions in the shop. Drag products into a slot, or select a product and position with accessible controls. Existing placements are reordered; a new product replaces the targeted card if all four featured positions are filled. Remove a featured item without archiving it. Publish explicitly to apply both editable sections atomically; cancel restores the last publication. The shop's ordinary price/name/newest sorting remains available. Unmodified sections keep their original automatic ordering, and newly added products appear in the catalogue.
+- Real admin publication requires Supabase migration 002, an authenticated allowlisted admin, valid CSRF and the current layout version. No stock, order or product-price mutation occurs.
+- Protected synthetic demo publication persists only in a signed browser cookie. No live Supabase data or real changes. A different browser starts with default placement.
+- Browser validation: drag from catalogue into actual storefront iframe, publish position, checkout/storefront ordering, undo, mobile and authenticated versus anonymous behavior.
 
 ## Data migration
 

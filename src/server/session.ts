@@ -1,5 +1,5 @@
 import {createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
-export type State={csrf:string;cart:Record<string,number>;lang:'fr'|'ar';lastTracking?:string;checkoutId?:string;flash?:{type:string;message:string}[]};
+export type State={previewLayout?: {version:number;home_order:number[]|null;shop_order:number[]|null};csrf:string;cart:Record<string,number>;lang:'fr'|'ar';lastTracking?:string;checkoutId?:string;flash?:{type:string;message:string}[]};
 const demo=()=>process.env.RIHA_PREVIEW_ONLY==='1' || (process.env.RIHA_DEMO==='1' && process.env.VERCEL_ENV!=='production');
 function key(){const secret=process.env.SESSION_SECRET;if(secret&&secret.length>=32)return secret;if(demo())return 'riha-local-preview-only-never-production';throw new Error('SESSION_SECRET missing or too short');}
 const sig=(v:string)=>createHmac('sha256',key()).update(v).digest('base64url');

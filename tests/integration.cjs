@@ -10,9 +10,10 @@ const session={access_token:token,refresh_token:'test-refresh',token_type:'beare
 const listen=(server,port)=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve)});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
- const sql=new PGlite(),tables=['products','categories','store_settings','orders','order_items','order_status_events','admin_accounts'];
+ const sql=new PGlite(),tables=['products','categories','store_settings','orders','order_items','order_status_events','admin_accounts','storefront_layout'];
  await sql.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);");
  await sql.exec(fs.readFileSync('supabase/migrations/001_riha_likom.sql','utf8'));
+ await sql.exec(fs.readFileSync('supabase/migrations/002_product_placements.sql','utf8'));
  await sql.exec(fs.readFileSync('supabase/seed_categories.sql','utf8'));
  await sql.query('insert into auth.users(id) values($1)',[ADMIN]);
  await sql.query("insert into admin_accounts(user_id,username) values($1,'testadmin')",[ADMIN]);
@@ -28,9 +29,9 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
    if(path==='/auth/v1/logout')return send(200,{});
    if(path.startsWith('/rest/v1/rpc/')){
     const name=path.split('/').at(-1),spec={
-      riha_rate_allow:['p_key','p_limit','p_seconds'],riha_place_order:['p_request','p_tracking','p_customer','p_items','p_expected_subtotal','p_expected_fee'],riha_update_status:['p_id','p_status','p_admin'],riha_save_product:['p_id','p_product','p_admin']
+      riha_rate_allow:['p_key','p_limit','p_seconds'],riha_place_order:['p_request','p_tracking','p_customer','p_items','p_expected_subtotal','p_expected_fee'],riha_update_status:['p_id','p_status','p_admin'],riha_save_product:['p_id','p_product','p_admin'],riha_publish_layout:['p_version','p_home','p_shop','p_admin']
     }[name];assert.ok(spec);
-    const params=spec.map(k=>typeof body[k]==='object'&&body[k]!==null?JSON.stringify(body[k]):body[k]);
+    const params=spec.map(k=>['p_home','p_shop'].includes(k)&&Array.isArray(body[k])?'{'+body[k].join(',')+'}':typeof body[k]==='object'&&body[k]!==null?JSON.stringify(body[k]):body[k]);
     const result=await sql.query('select public.'+name+'('+spec.map((_,i)=>'$'+(i+1)).join(',')+') as value',params);
     return send(200,result.rows[0].value);
    }
@@ -75,9 +76,24 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  await page.goto(base+'/admin/products.php');assert.match(await page.locator('.a-prod-name').innerText(),/TEST PERFUME/);
  await page.locator('a[href="products.php?edit=1"]').click();await page.locator('#name').waitFor();assert.equal(await page.locator('#name').inputValue(),'TEST PERFUME');
  await page.goto(base+'/admin/orders.php');await page.locator('.a-order-row').click();await page.locator('select[name=status]').selectOption('cancelled');await page.locator('form:has(select[name=status]) button[type=submit]').click();await page.locator('.a-badge-cancelled').waitFor();assert.equal((await sql.query('select stock from products where id=1')).rows[0].stock,6);
- await page.goto(base+'/admin/products.php?edit=1');await page.locator('#stock').fill('7');await page.locator('.a-action-bar button[type=submit]').first().click();await page.waitForURL(/products.php$/);await page.locator('.a-flash.ok').waitFor();assert.equal((await sql.query('select stock from products where id=1')).rows[0].stock,7);
+ await page.goto(base+'/admin/products.php?edit=1');await page.locator('#stock').fill('7');await page.getByRole('button',{name:'Enregistrer et placer'}).click();await page.waitForURL(/placements.php\?product=1$/);await page.getByText('Produit enregistré.',{exact:true}).waitFor();assert.equal((await sql.query('select stock from products where id=1')).rows[0].stock,7);
  await page.goto(base+'/admin/settings.php');await page.locator('#current_password').waitFor();
+ await sql.exec("insert into products(category_id,name,description,price,stock,featured) values(2,'TEST SECOND','Synthetic',190,8,true),(3,'TEST THIRD','Synthetic',210,3,true);");
+ await page.goto(base+'/admin/placements.php');
+ const iframe=page.frameLocator('#store-frame');await iframe.locator('.pe-edit-slot').first().waitFor();
+ await page.locator('.pe-product[data-product-id="1"]').click();
+ await page.locator('#position-select').selectOption('0');await page.locator('#place-product').click();
+ await page.locator('#page-shop').click();await iframe.locator('.pe-edit-slot').first().waitFor();
+ await page.locator('.pe-product[data-product-id="2"]').click();
+ await page.locator('#position-select').selectOption('0');await page.locator('#place-product').click();
+ await page.locator('#publish').click();await page.getByText('Disposition publiée dans la boutique.',{exact:true}).waitFor();
+ const published=(await sql.query('select version,home_order,shop_order from storefront_layout where id=1')).rows[0];
+ assert.equal(Number(published.version),1);assert.equal(Number(published.home_order[0]),1);assert.equal(Number(published.shop_order[0]),2);
+ await page.goto(base+'/');assert.equal(await page.locator('.featured-section [data-favorite-id]').first().getAttribute('data-favorite-id'),'1');
+ await page.goto(base+'/index.php?page=shop');assert.equal(await page.locator('.product-card [data-favorite-id]').first().getAttribute('data-favorite-id'),'2');
+ const anon=await browser.newPage();await anon.route('https://**/*',r=>r.abort());await anon.goto(base+'/admin/placements.php');assert.equal(await anon.locator('.a-login-box').count(),1);
+
  assert.deepEqual(errors,[]);
- console.log('PASS end-to-end: Next.js product/cart/checkout, real PostgreSQL transaction, tracking, admin login, inventory restored by admin cancellation. Mock Supabase transport/Auth only.');
+ console.log('PASS end-to-end: Next.js product/cart/checkout, real PostgreSQL transaction, tracking, admin login, inventory restored by admin cancellation, authenticated persistent placement, storefront and unauthenticated editor guard. Mock Supabase transport/Auth only.');
  }finally{await browser?.close();app?.kill();mock.close();await sql.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
