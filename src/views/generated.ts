@@ -7,7 +7,7 @@ export function footer(ctx: ViewContext): string {
  
 out+="</main>\n<footer class=\"site-footer\">\n <div class=\"container footer-main\">\n  <div class=\"footer-brand\"><a class=\"footer-logo\" href=\"";
 out+=string(e(url("home")));
-out+="\">RIHA <em>LIKOM</em><span>MAISON DE PARFUM</span></a><p>";
+out+="\">RIHA <em>LIKOM</em></a><p>";
 out+=string(t("Une collection de senteurs inspirées des traditions marocaines, pour les instants qui comptent.","مجموعة من الروائح المستوحاة من التقاليد المغربية للحظات التي تهمك."));
 out+="</p><a class=\"footer-contact-link\" href=\"";
 out+=string(e(whatsapp_link()));
@@ -119,7 +119,7 @@ out+=" — découvrez notre collection de parfums, oud, ambre et musc au Maroc.\
 out+=string(e(($pageTitle??SITE_NAME)));
 out+=" | ";
 out+=string(e(SITE_NAME));
-out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.4\">\n</head>\n<body class=\"page-";
+out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.5\">\n</head>\n<body class=\"page-";
 out+=string(e($currentPage));
 out+="\">\n<a class=\"skip-link\" href=\"#main-content\">";
 out+=string(t("Aller au contenu","الانتقال إلى المحتوى"));
@@ -133,7 +133,7 @@ out+="\" aria-expanded=\"false\" aria-controls=\"main-navigation\" data-menu-tog
 out+=string(e(url("home")));
 out+="\" aria-label=\"Riha Likom — ";
 out+=string(e(t("Accueil","الرئيسية")));
-out+="\">\n      <span class=\"brand-icon brand-owner-logo\" aria-hidden=\"true\"><img src=\"/assets/img/riha-likom-logo.png\" width=\"66\" height=\"66\" alt=\"\"></span>\n      <span class=\"brand-lockup\"><strong>RIHA <em>LIKOM</em></strong><small>MAISON DE PARFUM</small></span>\n    </a>\n    <nav class=\"site-nav\" id=\"main-navigation\" aria-label=\"";
+out+="\">\n      <span class=\"brand-icon brand-owner-logo\" aria-hidden=\"true\"><img src=\"/assets/img/riha-likom-logo.png\" width=\"66\" height=\"66\" alt=\"\"></span>\n      <span class=\"brand-lockup\"><strong>RIHA <em>LIKOM</em></strong></span>\n    </a>\n    <nav class=\"site-nav\" id=\"main-navigation\" aria-label=\"";
 out+=string(e(t("Navigation principale","القائمة الرئيسية")));
 out+="\">\n      <a ";
 out+=string((truth(($currentPage==="home"))?"aria-current=\"page\"":""));
