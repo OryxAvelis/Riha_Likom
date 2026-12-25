@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import * as view from '../views/generated';
-import {helpers,isDemo,productImage,type ViewContext} from '../views/helpers';
+import {helpers,isDemo,productImage,homeCategoryView,type ViewContext} from '../views/helpers';
 import {catalog,shopSettings,rate,placeOrder,findOrder,demoMode,type Product,type CartRow,type Customer} from './db';
 import {readState,saveState,checkCsrf,constantEqual,type State} from './session';
 import {readLayout,homeProducts,shopProducts,EMPTY_LAYOUT} from './placements';
@@ -19,7 +19,7 @@ export function quote(rows:CartRow[],fee:number,checkoutId:string){
 }
 export function responseHeaders(){return new Headers({'Cache-Control':'private, no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()'});}
 function render(req:Request,s:State,html:string,status=200,h=responseHeaders()){
- if(demoMode()){h.set('X-Robots-Tag','noindex, nofollow, noarchive');html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>').replace('<main id="main-content">','<div style="padding:8px;text-align:center;color:#fff;background:#876131">APERÇU NON COMMERCIAL · données fictives · aucune commande réelle</div><main id="main-content">');}
+ if(demoMode()){h.set('X-Robots-Tag','noindex, nofollow, noarchive');html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>').replace('<main id="main-content">','<div style="padding:8px;text-align:center;color:#fff;background:#876131">APERÇU NON COMMERCIAL · catalogue, prix et stock à valider · aucune commande réelle</div><main id="main-content">');}
  const storage=process.env.SUPABASE_URL;
  if(storage){try{const origin=new URL(storage).origin; html=html.replace('</head>','<meta name="riha-image-origin" content="'+origin.replace(/[^\w:/.-]/g,'')+'"></head>');}catch{}}
  saveState(req,h,s);return new Response(html,{status,headers:h});
@@ -51,8 +51,7 @@ export async function storefront(req:Request){
    const find=(id:number)=>active.find(p=>p.id===id);
    const canBuy=(p:Product|undefined)=>!!p&&!isDemo(p)&&p.stock>0;
    if(page==='home'){
-    ctx.categories=categories.map(c=>({...c,n:active.filter(p=>p.category_id===c.id).length}));
-    ctx.categoryImages={oud:'seed-1.svg',amber:'seed-4.svg',musk:'seed-6.svg',floral:'seed-9.svg',bakhoor:'seed-11.svg'};
+    Object.assign(ctx,homeCategoryView(categories,active));
     ctx.featured=homeProducts(active,layout);
    }else if(page==='shop'){
     ctx.slug=categories.some(c=>c.slug===query.cat)?query.cat:'';

@@ -13,7 +13,23 @@ export function result<T>(r:{data:T|null,error:any}):T{if(r.error)throw new Erro
 export const normalize=(p:any):Product=>({...p,id:+p.id,category_id:+p.category_id,price:+p.price,stock:+p.stock,cat_name:p.categories?.name||p.cat_name||'',cat_slug:p.categories?.slug||p.cat_slug||'',is_demo:!!p.is_demo,featured:!!p.featured,is_active:!!p.is_active});
 import sample from './demo-data.json';
 export async function catalog(admin=false):Promise<{categories:Category[];products:Product[]}>{
- if(demoMode())return structuredClone(sample) as any;
+ if(demoMode()){
+  // The protected catalogue uses only explicitly staged preview products.
+  // Never show live, unrelated records or real stock in preview mode.
+  if(process.env.RIHA_PREVIEW_ONLY==='1'&&configured()){
+   try{
+    const conn=db();
+    const batch=result(await conn.from('products').select('*,categories(name,slug)').eq('is_demo',true).eq('is_active',true).like('image','catalogue-preview-%').order('id',{ascending:false}).limit(500));
+    if(batch.length){
+     const products=batch.map(p=>({...normalize(p),stock:0,is_demo:true}));
+     const used=new Set(products.map(p=>p.category_id));
+     const categories=(result(await conn.from('categories').select('*').order('id')) as Category[]).map(c=>({...c,id:Number(c.id)})).filter(c=>used.has(c.id));
+     return {categories,products};
+    }
+   }catch(e){console.warn('Protected catalogue unavailable, using the bundled example catalogue');}
+  }
+  return structuredClone(sample) as any;
+ }
  const conn=db();
  const cats=result(await conn.from('categories').select('*').order('id')) as Category[];
  let products:Product[]=[];

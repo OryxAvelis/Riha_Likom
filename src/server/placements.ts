@@ -3,7 +3,7 @@ import type {State} from './session';
 export type Layout = {version:number;home_order:number[]|null;shop_order:number[]|null};
 export type PublishedLayout=Layout;
 export const EMPTY_LAYOUT:Layout={version:0,home_order:null,shop_order:null};
-export const MAX_HOME=4,MAX_SHOP=5000;
+export const MAX_HOME=4,MAX_SHOP=5000,MAX_PREVIEW_SHOP=100;
 function validIds(list:unknown,max:number):list is number[]{return Array.isArray(list)&&list.length<=max&&list.every(x=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0)&&new Set(list).size===list.length;}
 export function parsePlacement(form:FormData,allowed:Product[],max=MAX_SHOP):PublishedLayout{
  const version=Number(form.get('version'));let home:unknown,shop:unknown;
@@ -15,7 +15,7 @@ export function parsePlacement(form:FormData,allowed:Product[],max=MAX_SHOP):Pub
 }
 export function parsePreviewLayout(value:unknown):PublishedLayout|undefined{
  if(!value||typeof value!=='object')return undefined;const x=value as PublishedLayout;
- if(Number.isSafeInteger(x.version)&&x.version>=0&&(x.home_order===null||validIds(x.home_order,MAX_HOME))&&(x.shop_order===null||validIds(x.shop_order,50)))return x;
+ if(Number.isSafeInteger(x.version)&&x.version>=0&&(x.home_order===null||validIds(x.home_order,MAX_HOME))&&(x.shop_order===null||validIds(x.shop_order,MAX_PREVIEW_SHOP)))return x;
 }
 export function selectedProducts(products:Product[],ids:number[]|null,append=false):Product[]{
  const active=products.filter(p=>p.is_active),map=new Map(active.map(p=>[p.id,p]));
@@ -26,7 +26,11 @@ export function selectedProducts(products:Product[],ids:number[]|null,append=fal
 }
 export function homeProducts(products:Product[],layout:Layout):Product[]{
  const active=products.filter(p=>p.is_active);
- if(layout.home_order!==null)return selectedProducts(active,layout.home_order).slice(0,MAX_HOME);
+ if(layout.home_order!==null){
+  const selection=selectedProducts(active,layout.home_order).slice(0,MAX_HOME);
+  // Previous sample-catalogue cookies may contain obsolete IDs.
+  if(selection.length||layout.home_order.length===0)return selection;
+ }
  const featured=active.filter(p=>p.featured);return (featured.length?featured:active).slice(0,MAX_HOME);
 }
 export function shopProducts(products:Product[],layout:Layout):Product[]{return selectedProducts(products,layout.shop_order,true);}

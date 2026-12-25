@@ -6,7 +6,7 @@ import {auth,db,configured,demoMode,catalog,orderList,adminIdentity,rate,result}
 import {readState,saveState,checkCsrf,setCookie,cookie,type State} from './session';
 import {responseHeaders} from './storefront';
 import {placementEditor} from '../views/placement-editor';
-import {readLayout,parsePlacement,publishLayout,parsePreviewLayout,type Layout} from './placements';
+import {readLayout,parsePlacement,publishLayout,parsePreviewLayout,MAX_PREVIEW_SHOP,type Layout} from './placements';
 const text=(f:FormData,k:string)=>typeof f.get(k)==='string'?String(f.get(k)).trim():'';
 const idOf=(v:any)=>/^\d+$/.test(String(v))&&Number.isSafeInteger(Number(v))?Number(v):0;
 const pages=['index','dashboard','products','orders','settings','logout','placements'] as const;
@@ -40,7 +40,7 @@ async function placementsResponse(req:Request,ctx:ViewContext,s:State,h:Headers,
    const f=existingForm||await req.formData();
    if(!checkCsrf(req,s,f))return reply('Requête invalide.',403);
    try{
-    const submitted=parsePlacement(f,products,preview?50:5000);
+    const submitted=parsePlacement(f,products,preview?MAX_PREVIEW_SHOP:5000);
     if(preview){
      const current=parsePreviewLayout(s.previewLayout);
      if((current?.version||0)!==submitted.version)throw Error('Le brouillon a changé. Actualisez l’éditeur.');
@@ -64,12 +64,13 @@ async function previewAdmin(req:Request,page:Page,ctx:ViewContext,s:State,h:Head
  const u=new URL(req.url);
  const finish=(html:string,status=200)=>{saveState(req,h,s);return new Response(html,{status,headers:h});};
  if(req.method!=='GET')return finish('Aperçu uniquement : aucune modification enregistrée.',405);
- const sample=await catalog(true); // RIHA_PREVIEW_ONLY guarantees catalog() uses fixture data.
- const products=sample.products.map((p,i)=>({...p,stock:[8,3,12,0,6,14][i%6],is_demo:true}));
+ const sample=await catalog(true);
+ const imported=sample.products.some(p=>String(p.image||'').startsWith('catalogue-preview-'));
+ const products=sample.products.map((p,i)=>({...p,stock:imported?0:[8,3,12,0,6,14][i%6],is_demo:true}));
  const statusLabels={new:'Nouvelle',confirmed:'Confirmée',delivered:'Livrée',cancelled:'Annulée'};
  const statusClass={new:'a-badge-new',confirmed:'a-badge-confirmed',delivered:'a-badge-delivered',cancelled:'a-badge-cancelled'};
  const statuses=['new','confirmed','delivered','cancelled'] as const;
- const orders=statuses.map((status,i)=>({id:1004-i,customer_name:'Client démo '+String.fromCharCode(65+i),phone:'0600000000',city:['Casablanca','Rabat','Marrakech','Fès'][i],address:'Adresse fictive — démonstration',notes:'Aucune commande réelle',subtotal:products[i].price,delivery_fee:products[i].price>=500?0:30,total:products[i].price+(products[i].price>=500?0:30),status,created_at:'2026-12-'+(24-i)+' 12:30:00',inventory_managed:false}));
+ const orders=imported?[]:statuses.map((status,i)=>({id:1004-i,customer_name:'Client démo '+String.fromCharCode(65+i),phone:'0600000000',city:['Casablanca','Rabat','Marrakech','Fès'][i],address:'Adresse fictive — démonstration',notes:'Aucune commande réelle',subtotal:products[i].price,delivery_fee:products[i].price>=500?0:30,total:products[i].price+(products[i].price>=500?0:30),status,created_at:'2026-12-'+(24-i)+' 12:30:00',inventory_managed:false}));
  const itemsByOrder=Object.fromEntries(orders.map((o,i)=>[o.id,[{product_name:products[i].name,quantity:1,unit_price:products[i].price}]]));
  const identity={username:'Administrateur démo',user_id:'preview-only'};
  ctx._SESSION={admin_username:identity.username};
@@ -85,7 +86,7 @@ async function previewAdmin(req:Request,page:Page,ctx:ViewContext,s:State,h:Head
  }
  if(page==='orders'){const filter=Object.hasOwn(statusLabels,u.searchParams.get('status')||'')?u.searchParams.get('status'):'';Object.assign(ctx,{orders:orders.filter(o=>!filter||o.status===filter),itemsByOrder,filter});}
  let html=viewAdmin(page,ctx,page==='index'?null:identity,count);
- const notice='<div class="a-flash ok" role="status" style="margin-bottom:18px">APERÇU ADMINISTRATEUR · Données fictives · aucune modification réelle</div>';
+ const notice='<div class="a-flash ok" role="status" style="margin-bottom:18px">APERÇU ADMINISTRATEUR · catalogue proposé, prix et stock à valider · aucune commande ni modification réelle</div>';
  if(page==='index')html=html.replace('<div class="a-login-box">','<div class="a-login-box">'+notice+'<a class="a-btn a-btn-primary" href="/admin/">Explorer la démonstration →</a>');
  else html=html.replace(/(<main class="a-main[^"]*">)/,'$1'+notice);
  html=html.replace('<div class="a-sidebar-status">Boutique en ligne active</div>','<div class="a-sidebar-status">Mode démonstration</div>');
