@@ -289,7 +289,7 @@ out+="\"><input type=\"hidden\" name=\"qty\" value=\"1\"><input type=\"hidden\" 
 out+=string(e((truth(in_array($currentPage,["home","shop"],true))?$currentPage:"product")));
 out+="\">";
 if(truth(($currentPage==="shop"))){
-for(const __entry2 of entries(["cat","q","sort","available"])){$field=__entry2[1];
+for(const __entry2 of entries(["cat","q","sort","available","pg"])){$field=__entry2[1];
 if(truth(is_string((($_GET)?.[$field]??null)))){
 out+="<input type=\"hidden\" name=\"return_";
 out+=string($field);
@@ -1218,7 +1218,15 @@ let $cat=ctx["cat"];
 let $sortLabels=ctx["sortLabels"];
 let $key=ctx["key"];
 let $label=ctx["label"];
-let $products=ctx["products"];
+const allProducts=ctx["products"]||[];
+const pageSize=10, total=allProducts.length, pageCount=Math.max(1,Math.ceil(total/pageSize));
+const requested=String(ctx._GET?.pg||"1");
+const currentPageNumber=/^\d+$/.test(requested)?Math.min(pageCount,Math.max(1,Number(requested)||1)):1;
+const offset=(currentPageNumber-1)*pageSize;
+let $products=allProducts.slice(offset,offset+pageSize);
+ctx={...ctx,_GET:{...ctx._GET,pg:String(currentPageNumber)}};
+const pageHref=(n)=>url("shop",array_filter({cat:$slug,q:$search,sort:$sort,available:$available?"1":"",pg:n>1?String(n):""}));
+
 let $p=ctx["p"];
 out+=header({...ctx,"slug":$slug,"search":$search,"sort":$sort,"available":$available,"categories":$categories,"cat":$cat,"sortLabels":$sortLabels,"key":$key,"label":$label,"products":$products,"p":$p});
 out+="<section class=\"page-banner shop-banner\"><div class=\"container\"><span class=\"eyebrow\">";
@@ -1305,10 +1313,12 @@ out+=string((truth($available)?"✓":"○"));
 out+="</span> ";
 out+=string(t("En stock uniquement","المتوفر فقط"));
 out+="</a></div>\n <div class=\"shop-results\"><span>";
-out+=string(count($products));
+out+=string(total);
 out+=" ";
-out+=string(t((truth((count($products)>1))?"résultats":"résultat"),"منتج"));
+out+=string(t((total!==1?"résultats":"résultat"),"منتج"));
 out+=string((truth(($search!==""))?(string((string(" · « ")+string(e($search))))+string(" »")):""));
+if(total>0)out+=' · '+e(t("Produits "+(offset+1)+"–"+Math.min(offset+pageSize,total),"المنتجات "+(offset+1)+"–"+Math.min(offset+pageSize,total)));
+
 out+="</span>";
 if(truth((truth((truth(($slug!==""))||truth(($search!==""))))||truth($available)))){
 out+="<a href=\"";
@@ -1334,6 +1344,20 @@ for(const __entry17 of entries($products)){$p=__entry17[1];
 out+=product_card({...ctx,"slug":$slug,"search":$search,"sort":$sort,"available":$available,"categories":$categories,"cat":$cat,"sortLabels":$sortLabels,"key":$key,"label":$label,"products":$products,"p":$p});
 }
 out+="</div>";
+if(pageCount>1){
+ out+='<nav class="shop-pagination" aria-label="'+e(t("Pages de la boutique","صفحات المتجر"))+'" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:38px">';
+ if(currentPageNumber>1)out+='<a rel="prev" class="btn btn-secondary btn-sm" href="'+e(pageHref(currentPageNumber-1))+'">'+e(t("‹ Précédente","السابقة ›"))+'</a>';
+ const visiblePages=[...new Set([1,pageCount,currentPageNumber-1,currentPageNumber,currentPageNumber+1].filter(n=>n>=1&&n<=pageCount))].sort((a,b)=>a-b);
+ let previous=0;
+ for(const n of visiblePages){
+  if(previous&&n>previous+1)out+='<span aria-hidden="true">…</span>';
+  if(n===currentPageNumber)out+='<span class="btn btn-primary btn-sm" aria-current="page" aria-label="'+e(t("Page "+n,"صفحة "+n))+'">'+n+'</span>';
+  else out+='<a class="btn btn-secondary btn-sm" aria-label="'+e(t("Page "+n,"صفحة "+n))+'" href="'+e(pageHref(n))+'">'+n+'</a>';
+  previous=n;
+ }
+ if(currentPageNumber<pageCount)out+='<a rel="next" class="btn btn-secondary btn-sm" href="'+e(pageHref(currentPageNumber+1))+'">'+e(t("Suivante ›","‹ التالية"))+'</a>';
+ out+='</nav><p style="text-align:center;margin-top:12px;font-size:.8rem;color:var(--muted)">'+e(t("Page "+currentPageNumber+" sur "+pageCount,"صفحة "+currentPageNumber+" من "+pageCount))+'</p>';
+}
 }
 out+=" </div></section>\n";
 out+=footer({...ctx,"slug":$slug,"search":$search,"sort":$sort,"available":$available,"categories":$categories,"cat":$cat,"sortLabels":$sortLabels,"key":$key,"label":$label,"products":$products,"p":$p});
