@@ -1,13 +1,12 @@
 import * as view from './generated';
-import {helpers,productImage,type ViewContext} from './helpers';
+import {helpers,productImage,homeCategoryView,type ViewContext} from './helpers';
 import type {Category,Product} from '../server/db';
 import {homeProducts,shopProducts,type Layout} from '../server/placements';
 export function placementEditor(ctx:ViewContext,categories:Category[],products:Product[],layout:Layout,demo:boolean,selectedId:number){
  const {e,money}=helpers(ctx),active=products.filter(p=>p.is_active);
  const base:ViewContext={...ctx,lang:'fr',cartState:{},flashMessages:[],currentPage:'home',_GET:{page:'home'},pageTitle:'Accueil',
- categories:categories.map(c=>({...c,n:active.filter(p=>p.category_id===c.id).length})),
- categoryImages:{oud:'seed-1.svg',amber:'seed-4.svg',musk:'seed-6.svg',floral:'seed-9.svg',bakhoor:'seed-11.svg'},featured:homeProducts(active,layout)};
- const shopCtx:ViewContext={...base,currentPage:'shop',_GET:{page:'shop'},pageTitle:'Boutique',products:shopProducts(active,layout),slug:'',search:'',available:false,sort:'selection',sortLabels:{selection:'Sélection de la boutique',new:'Nouveautés',price_asc:'Prix croissant',price_desc:'Prix décroissant',name:'Nom A – Z'}};
+ ...homeCategoryView(categories,active),featured:homeProducts(active,layout)};
+ const shopCtx:ViewContext={...base,currentPage:'shop',_GET:{page:'shop'},pageTitle:'Boutique',categories,products:shopProducts(active,layout),slug:'',search:'',available:false,sort:'selection',sortLabels:{selection:'Sélection de la boutique',new:'Nouveautés',price_asc:'Prix croissant',price_desc:'Prix décroissant',name:'Nom A – Z'}};
  const frames={home:view.home(base),shop:view.shop(shopCtx)};
  const cards:Record<string,string>={};for(const p of active) cards[p.id]=view.product_card({...base,p});
  // JSON literal is inert; escape script terminators and HTML markup before embedding.
