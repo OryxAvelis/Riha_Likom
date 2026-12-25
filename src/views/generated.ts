@@ -1,6 +1,10 @@
 /* Generated from Riha Likom V5.1 view templates. Runtime is TypeScript; no PHP required. */
 // @ts-nocheck
 import {helpers,type ViewContext} from "./helpers";
+const publicSocials = [
+ {label:"TikTok", title:"@ri7alikom", href:"https://www.tiktok.com/@ri7alikom?lang=en", icon:"♪", fr:"Découvrez nos parfums en vidéo.", ar:"اكتشف عطورنا بالفيديو."},
+ {label:"Facebook", title:"Riha Likom", href:"https://www.facebook.com/people/Riha-Likom/pfbid02krQxHKRbcmVi3VT4ugw2fEntJWRjsGb1ZAVNZrnmuDTd5ck1jSPXQPAabrA2Jmrdl/", icon:"f", fr:"Suivez nos nouveautés sur Facebook.", ar:"تابع جديدنا على فيسبوك."}
+];
 export function footer(ctx: ViewContext): string {
  const {string,truth,entries,int,e,product_image,url,t,is_demo_product,money,csrf_field,in_array,is_string,whatsapp_link,date,array_sum,cart,is_ar,http_build_query,array_merge,array_diff_key,flash_take,sprintf,max,min,number_format,preg_replace,nl2br,array_filter,count,substr,SITE_TAGLINE,SITE_NAME,FREE_DELIVERY_THRESHOLD,CONTACT_PHONE,CONTACT_EMAIL,CURRENCY,order_allowed_statuses,adminFooter}=helpers(ctx);
  let out="";
@@ -9,9 +13,11 @@ out+="</main>\n<footer class=\"site-footer\">\n <div class=\"container footer-ma
 out+=string(e(url("home")));
 out+="\">RIHA <em>LIKOM</em></a><p>";
 out+=string(t("Une collection de senteurs inspirées des traditions marocaines, pour les instants qui comptent.","مجموعة من الروائح المستوحاة من التقاليد المغربية للحظات التي تهمك."));
-out+="</p><a class=\"footer-contact-link\" href=\"";
-out+=string(e(whatsapp_link()));
-out+="\" target=\"_blank\" rel=\"noopener noreferrer\">WhatsApp ↗</a></div>\n  <div class=\"footer-col\"><h3>";
+out+="</p><div style=\"display:flex;flex-wrap:wrap;gap:12px\">";
+if(CONTACT_PHONE) out+='<a class="footer-contact-link" href="tel:'+e(preg_replace("/[^+0-9]/","",CONTACT_PHONE))+'">'+e(CONTACT_PHONE)+'</a>';
+if(whatsapp_link().startsWith("https://wa.me/")) out+='<a class="footer-contact-link" href="'+e(whatsapp_link())+'" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>';
+for(const social of publicSocials) out+='<a class="footer-contact-link" href="'+e(social.href)+'" target="_blank" rel="noopener noreferrer">'+e(social.label)+' ↗</a>';
+out+="</div></div>\n  <div class=\"footer-col\"><h3>";
 out+=string(t("Explorer","استكشف"));
 out+="</h3><a href=\"";
 out+=string(e(url("shop")));
@@ -74,7 +80,7 @@ out+=string(t("Conçu avec soin au Maroc","صنع بحب في المغرب"));
 out+=" ✳</span></div>\n</footer>\n<a class=\"whatsapp-fab\" href=\"";
 out+=string(e(whatsapp_link("Bonjour Riha Likom, j’ai une question.")));
 out+="\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"";
-out+=string(e(t("Nous écrire sur WhatsApp","راسلنا على واتساب")));
+out+=string(e(whatsapp_link().startsWith("https://wa.me/")?t("Nous écrire sur WhatsApp","راسلنا على واتساب"):t("Nous contacter","اتصل بنا")));
 out+="\"><svg viewBox=\"0 0 24 24\" width=\"23\" height=\"23\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20.4 11.8A8.4 8.4 0 0 1 8 19.2L3 21l1.8-5a8.4 8.4 0 1 1 15.6-4.2Z\"/><path d=\"M8.7 8.8c.6 2.5 2.2 4.3 4.6 5.4.6.3 1.7-.6 1.9-1.1\"/></svg></a>\n<dialog class=\"favorites-dialog\" id=\"favorites-dialog\" aria-labelledby=\"favorites-title\">\n <div class=\"favorites-head\"><div><span class=\"eyebrow\">";
 out+=string(t("Votre collection personnelle","مجموعتك الشخصية"));
 out+="</span><h2 id=\"favorites-title\">";
@@ -688,32 +694,16 @@ out+=string(t("Toujours proches","دائماً"));
 out+=" <em>";
 out+=string(t("de vous.","بقربكم."));
 out+="</em></h2><p>";
-out+=string(t("Choisissez le moyen qui vous convient. Pour une réponse rapide à propos d’un parfum, WhatsApp est souvent le plus simple.","اختر الطريقة التي تناسبك. للاستفسار السريع عن العطور يمكنك مراسلتنا عبر واتساب."));
-out+="</p><div class=\"contact-hours\"><span>◷</span><div><strong>";
-out+=string(t("Horaires de contact","أوقات التواصل"));
-out+="</strong><p>";
-out+=string(t("Du lundi au samedi · 09:00 – 19:00","من الاثنين إلى السبت · 09:00 – 19:00"));
-out+="</p></div></div></div>\n<div class=\"contact-cards\"><a class=\"contact-card\" href=\"";
-out+=string(e(whatsapp_link("Bonjour Riha Likom, j’ai une question.")));
-out+="\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"contact-icon\">↗</span><div><small>WHATSAPP</small><h3>";
-out+=string(t("Écrivez-nous","راسلنا"));
-out+="</h3><p>";
-out+=string(t("Discutons directement sur WhatsApp.","تحدث معنا مباشرة على واتساب."));
-out+="</p></div><span class=\"contact-arrow\">↗</span></a><a class=\"contact-card\" href=\"tel:";
-out+=string(e(preg_replace("/[^+0-9]/","",CONTACT_PHONE)));
-out+="\"><span class=\"contact-icon\">☎</span><div><small>";
-out+=string(t("TÉLÉPHONE","الهاتف"));
-out+="</small><h3>";
-out+=string(e(CONTACT_PHONE));
-out+="</h3><p>";
-out+=string(t("Appelez-nous pour toute demande.","اتصل بنا لأي استفسار."));
-out+="</p></div><span class=\"contact-arrow\">↗</span></a><a class=\"contact-card\" href=\"mailto:";
-out+=string(e(CONTACT_EMAIL));
-out+="\"><span class=\"contact-icon\">✉</span><div><small>E-MAIL</small><h3>";
-out+=string(e(CONTACT_EMAIL));
-out+="</h3><p>";
-out+=string(t("Pour les questions et demandes détaillées.","للأسئلة والطلبات بالتفصيل."));
-out+="</p></div><span class=\"contact-arrow\">↗</span></a></div></div></section>\n";
+out+=string(t("Choisissez le moyen qui vous convient. Retrouvez-nous à Bouznika et suivez nos nouveautés sur les réseaux sociaux.","اختر الطريقة التي تناسبك. تجدنا في بوزنيقة وتابع جديدنا على مواقع التواصل الاجتماعي."));
+out+='</p><div class="contact-hours"><span>⌖</span><div><strong>'+e(t("Bouznika, Maroc","بوزنيقة، المغرب"))+'</strong><p>'+e(t("Service local","خدمة محلية"))+'</p></div></div></div><div class="contact-cards">';
+function contactCard(href:string,icon:string,label:string,title:string,desc:string,external=false){
+ return '<a class="contact-card" href="'+e(href)+'"'+(external?' target="_blank" rel="noopener noreferrer"':'')+'><span class="contact-icon" aria-hidden="true">'+e(icon)+'</span><div><small>'+e(label)+'</small><h3>'+e(title)+'</h3><p>'+e(desc)+'</p></div><span class="contact-arrow" aria-hidden="true">↗</span></a>';
+}
+if(CONTACT_PHONE)out+=contactCard("tel:"+preg_replace("/[^+0-9]/","",CONTACT_PHONE),"☎",t("TÉLÉPHONE","الهاتف"),CONTACT_PHONE,t("Appelez-nous pour toute demande.","اتصل بنا لأي استفسار."));
+if(whatsapp_link().startsWith("https://wa.me/"))out+=contactCard(whatsapp_link("Bonjour Riha Likom, j’ai une question."),"↗","WHATSAPP",t("Écrivez-nous","راسلنا"),t("Discutons directement sur WhatsApp.","تحدث معنا مباشرة على واتساب."),true);
+for(const social of publicSocials)out+=contactCard(social.href,social.icon,social.label,social.title,t(social.fr,social.ar),true);
+if(CONTACT_EMAIL)out+=contactCard("mailto:"+CONTACT_EMAIL,"✉","E-MAIL",CONTACT_EMAIL,t("Pour les questions et demandes détaillées.","للأسئلة والطلبات بالتفصيل."));
+out+='</div></div></section>';
 out+=footer({...ctx,});
 return out;
 }
