@@ -270,3 +270,40 @@ body{font-size:16px;background:var(--cream-light)}
  .page-cart:has([data-checkout-from-cart]) .site-footer{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
  .page-cart:has([data-checkout-from-cart]) .whatsapp-fab{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 }
+
+/* V6.3: native, keyboard-operable product photo gallery with source captions. */
+.product-gallery{position:relative;min-width:0}
+.product-gallery-radio{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);margin:0}
+.product-gallery-stage{isolation:isolate}
+.product-gallery-frame{display:none;position:absolute;inset:0;align-items:center;justify-content:center;margin:0;padding-bottom:25px;overflow:hidden}
+.product-gallery-frame img{width:88%;height:88%;max-width:88%;max-height:88%;object-fit:contain;filter:none}
+.product-gallery-frame.frame-detail img{transform:scale(1.65);transform-origin:center center}
+.product-gallery-frame figcaption{position:absolute;inset-inline:12px;bottom:12px;border-radius:9px;padding:8px 10px;background:#fffef8ec;color:var(--forest);text-align:center;font-size:.73rem;font-weight:600;line-height:1.4;box-shadow:0 2px 10px #193c3012;z-index:1}
+.product-gallery-stage .favorite-button{z-index:3}
+.product-gallery-thumbs{display:flex;gap:9px;margin-top:12px;align-items:stretch}
+.product-gallery-thumb{flex:1 1 0;min-width:0;cursor:pointer;text-align:center;background:#fff;border:1px solid #dcded3;border-radius:11px;padding:5px;transition:border-color .18s,box-shadow .18s;color:var(--forest)}
+.product-gallery-thumb:hover{border-color:var(--gold)}
+.product-gallery-thumb>span{display:block;border-radius:7px;aspect-ratio:1.4;overflow:hidden;background:#efede4}
+.product-gallery-thumb img{width:100%;height:100%;object-fit:contain}
+.product-gallery-thumb.thumb-detail img{transform:scale(1.6)}
+.product-gallery-thumb strong{display:block;line-height:1.3;font-size:.71rem;padding:6px 2px 4px;overflow-wrap:anywhere}
+#product-photo-studio:checked ~ .product-gallery-stage .frame-studio,
+#product-photo-angle:checked ~ .product-gallery-stage .frame-angle,
+#product-photo-original:checked ~ .product-gallery-stage .frame-original,
+#product-photo-detail:checked ~ .product-gallery-stage .frame-detail{display:flex}
+#product-photo-studio:checked ~ .product-gallery-thumbs .thumb-studio,
+#product-photo-angle:checked ~ .product-gallery-thumbs .thumb-angle,
+#product-photo-original:checked ~ .product-gallery-thumbs .thumb-original,
+#product-photo-detail:checked ~ .product-gallery-thumbs .thumb-detail{border:2px solid var(--forest);padding:4px;background:#eef4ec;box-shadow:0 2px 8px #193c3012}
+#product-photo-studio:focus-visible ~ .product-gallery-thumbs .thumb-studio,
+#product-photo-angle:focus-visible ~ .product-gallery-thumbs .thumb-angle,
+#product-photo-original:focus-visible ~ .product-gallery-thumbs .thumb-original,
+#product-photo-detail:focus-visible ~ .product-gallery-thumbs .thumb-detail{outline:3px solid #ba924c;outline-offset:2px}
+@media(max-width:700px){
+ .product-gallery-thumbs{gap:6px;margin-top:8px}
+ .product-gallery-thumb strong{font-size:.63rem}
+ .product-gallery-thumb>span{max-height:70px}
+ .product-gallery-stage .product-gallery-frame{padding-bottom:22px}
+ .product-gallery-frame img{width:86%;height:86%;max-width:86%;max-height:86%}
+ .product-gallery-frame figcaption{font-size:.64rem;bottom:7px;padding:5px 8px}
+}
