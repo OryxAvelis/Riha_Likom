@@ -310,10 +310,10 @@ body{font-size:16px;background:var(--cream-light)}
 
 /* V6.4: owner-supplied transparent perfume-bottle mark. */
 .brand .brand-owner-logo{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:66px;height:66px}
-.brand-owner-logo img{width:100%;height:100%;object-fit:contain;display:block}
+.brand-owner-logo img{width:100%;height:100%;object-fit:contain;display:block;filter:brightness(.55) saturate(1.2)}
 @media(max-width:960px){.brand .brand-owner-logo{width:54px;height:54px}}
 @media(max-width:700px){
- .brand .brand-owner-logo{width:45px;height:45px}
+ .brand .brand-owner-logo{width:51px;height:51px}
  .brand{gap:4px}
 }
 @media(max-width:390px){
