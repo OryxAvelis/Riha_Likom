@@ -119,7 +119,7 @@ out+=" — découvrez notre collection de parfums, oud, ambre et musc au Maroc.\
 out+=string(e(($pageTitle??SITE_NAME)));
 out+=" | ";
 out+=string(e(SITE_NAME));
-out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.5\">\n</head>\n<body class=\"page-";
+out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.6\">\n</head>\n<body class=\"page-";
 out+=string(e($currentPage));
 out+="\">\n<a class=\"skip-link\" href=\"#main-content\">";
 out+=string(t("Aller au contenu","الانتقال إلى المحتوى"));
@@ -753,22 +753,28 @@ out+=string(e(t("Aperçus de fragrances","مجموعات العطور")));
 out+="\">\n    <div class=\"hero-image-glow\" aria-hidden=\"true\"></div>\n    <span class=\"hero-visual-small\">";
 out+=string(t("Collection signature","مجموعة مميزة"));
 out+=" <span data-gallery-number>— 01 / 03</span></span>\n    <div class=\"gallery-stage\">\n      ";
-$heroSlides=[{["asset"]:"hero-prod-qasas-gold.webp",["title"]:t("Une note d’or","لمسة ذهبية"),["alt"]:t("Aperçu de flacon doré","عرض زجاجة ذهبية")},{["asset"]:"hero-prod-oud.webp",["title"]:t("Le caractère de l’oud","جاذبية العود"),["alt"]:t("Aperçu de flacon oud","عرض زجاجة عود")},{["asset"]:"hero-prod-qasas-red.webp",["title"]:t("Une touche florale","لمسة زهرية"),["alt"]:t("Aperçu de flacon rouge","عرض زجاجة حمراء")}];
+// Use the real preview catalogue imagery in the public prototype.
+$heroSlides=process.env.RIHA_PREVIEW_ONLY==="1"?[
+ {asset:"/uploads/products/catalogue-preview-35.webp",title:"Maira Royale",alt:t("Manasik Maira Royale — visuel studio illustratif","ماناسك مايرا رويال — صورة استوديو توضيحية")},
+ {asset:"/uploads/products/catalogue-preview-05.webp",title:"Hissa Imperium",alt:t("Manasik Hissa Imperium — visuel studio illustratif","ماناسك حصة إمبيريوم — صورة استوديو توضيحية")},
+ {asset:"/uploads/products/catalogue-preview-29.webp",title:"Oud Al Ameerah Intense",alt:t("Manasik Oud Al Ameerah Intense — visuel studio illustratif","ماناسك عود الأميرة إنتنس — صورة استوديو توضيحية")}
+]:[{["asset"]:"hero-prod-qasas-gold.webp",["title"]:t("Une note d’or","لمسة ذهبية"),["alt"]:t("Aperçu de flacon doré","عرض زجاجة ذهبية")},{["asset"]:"hero-prod-oud.webp",["title"]:t("Le caractère de l’oud","جاذبية العود"),["alt"]:t("Aperçu de flacon oud","عرض زجاجة عود")},{["asset"]:"hero-prod-qasas-red.webp",["title"]:t("Une touche florale","لمسة زهرية"),["alt"]:t("Aperçu de flacon rouge","عرض زجاجة حمراء")}];
 out+="      ";
 for(const __entry7 of entries($heroSlides)){$i=__entry7[0];$slide=__entry7[1];
 out+="<div class=\"gallery-card ";
+if(String($slide?.asset||"").startsWith("/uploads/products/"))out+="catalogue-hero-card ";
 out+=string((truth(($i===0))?"gallery-active":(truth(($i===1))?"gallery-next":"gallery-prev")));
 out+="\" data-gallery-card data-title=\"";
 out+=string(e(($slide)?.["title"]));
 out+="\" aria-hidden=\"";
 out+=string((truth(($i===0))?"false":"true"));
-out+="\"><img src=\"assets/img/";
-out+=string(e(($slide)?.["asset"]));
+out+="\"><img src=\"";
+out+=string(e(String($slide?.asset||"").startsWith("/")?$slide.asset:"assets/img/"+$slide.asset));
 out+="\" alt=\"";
 out+=string(e(($slide)?.["alt"]));
 out+="\" ";
 out+=string((truth(($i===0))?"fetchpriority=\"high\"":"loading=\"lazy\""));
-out+=" width=\"828\" height=\"1248\"></div>";
+out+=String($slide?.asset||"").startsWith("/uploads/products/")?' width="1000" height="1000"></div>':' width="828" height="1248"></div>';
 }
 out+="    </div>\n    <div class=\"gallery-tools\" hidden>\n      <button class=\"gallery-arrow\" type=\"button\" data-gallery-prev aria-label=\"";
 out+=string(e(t("Précédent","السابق")));
