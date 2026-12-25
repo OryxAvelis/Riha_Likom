@@ -2,6 +2,7 @@
 // @ts-nocheck
 import {helpers,type ViewContext} from "./helpers";
 const publicSocials = [
+ {label:"Instagram", title:"@riha_likom", href:"https://www.instagram.com/riha_likom/", icon:"◎", fr:"Découvrez nos nouveautés en images.", ar:"اكتشف جديدنا بالصور."},
  {label:"TikTok", title:"@ri7alikom", href:"https://www.tiktok.com/@ri7alikom?lang=en", icon:"♪", fr:"Découvrez nos parfums en vidéo.", ar:"اكتشف عطورنا بالفيديو."},
  {label:"Facebook", title:"Riha Likom", href:"https://www.facebook.com/people/Riha-Likom/pfbid02krQxHKRbcmVi3VT4ugw2fEntJWRjsGb1ZAVNZrnmuDTd5ck1jSPXQPAabrA2Jmrdl/", icon:"f", fr:"Suivez nos nouveautés sur Facebook.", ar:"تابع جديدنا على فيسبوك."}
 ];
