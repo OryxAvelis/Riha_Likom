@@ -1104,7 +1104,7 @@ const galleryPhotos: {key:string;src:string;label:string;caption:string}[]=[];
 if(galleryMatch){
  const prefix="/uploads/products/catalogue-preview-"+galleryMatch[1];
  galleryPhotos.push({key:"studio",src:$image,label:t("Studio (IA)","استوديو (ذكاء اصطناعي)"),caption:t("Visuel studio illustratif généré par IA","صورة استوديو توضيحية مولدة بالذكاء الاصطناعي")});
- const anglePages:string[]=["06","17","42"];
+ const anglePages:string[]=["01","06","17","42"];
  if(anglePages.includes(galleryMatch[1]))galleryPhotos.push({key:"angle",src:prefix+"-angle.webp",label:t("Angle 3/4 (IA)","زاوية جانبية (ذكاء اصطناعي)"),caption:t("Angle illustratif généré par IA · à vérifier sur le produit réel","زاوية توضيحية مولدة بالذكاء الاصطناعي · تحتاج للتحقق من المنتج الحقيقي")});
  galleryPhotos.push({key:"original",src:prefix+"-original.webp",label:t("Catalogue","الكتالوج"),caption:t("Photo originale du catalogue fourni","الصورة الأصلية من الكتالوج المقدم")},{key:"detail",src:prefix+"-original.webp",label:t("Détail","تفاصيل"),caption:t("Agrandissement de la photo originale","تكبير الصورة الأصلية")});
  out+='<div class="product-gallery" role="group" aria-label="'+e(t("Photos du parfum","صور العطر"))+'">';
