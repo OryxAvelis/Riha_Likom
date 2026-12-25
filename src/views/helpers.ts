@@ -8,6 +8,7 @@ export const deliveryFee=30, freeDelivery=500;
 export function productImage(image:any):string{
  const name=String(image||'');
  if(!/^[\w.-]+\.(?:webp|png|jpe?g|svg)$/i.test(name)||name.includes('..'))return '/assets/img/placeholder.svg';
+ if(name.startsWith('catalogue-preview-')&&process.env.RIHA_PREVIEW_ONLY==='1')return '/uploads/products/'+encodeURIComponent(name);
  if(name.startsWith('seed-')||name.startsWith('demo-')||name==='be176a235057f1f236942f90.png')return '/uploads/products/'+encodeURIComponent(name);
  const base=process.env.SUPABASE_URL;
  if(base)return base.replace(/\/$/,'')+'/storage/v1/object/public/product-images/'+encodeURIComponent(name);
@@ -33,4 +34,14 @@ export function helpers(ctx:ViewContext){
  CURRENCY:'MAD',order_allowed_statuses:(status:string)=>status==='new'?['new','confirmed','cancelled']:status==='confirmed'?['confirmed','delivered','cancelled']:[status],SITE_TAGLINE:'Parfums marocains authentiques',SITE_NAME:'Riha Likom',FREE_DELIVERY_THRESHOLD:ctx.freeDelivery??freeDelivery,CONTACT_PHONE:phone,CONTACT_EMAIL:email,
  adminFooter:()=>'</main></div></body></html>'
  };
+}
+
+export function homeCategoryView(categories:any[],products:any[]){
+ const active=products.filter(p=>p.is_active);
+ const imported=active.some(p=>String(p.image||'').startsWith('catalogue-preview-'));
+ const counted=categories.map(c=>({...c,n:active.filter(p=>p.category_id===c.id).length}));
+ const defaults:Record<string,string>={oud:'seed-1.svg',amber:'seed-4.svg',musk:'seed-6.svg',floral:'seed-9.svg',bakhoor:'seed-11.svg'};
+ if(!imported)return {categories:counted,categoryImages:defaults};
+ const selected=counted.filter(c=>c.n>0&&c.slug!=='perfume').sort((a,b)=>b.n-a.n||a.id-b.id).slice(0,5);
+ return {categories:selected.length?selected:counted.filter(c=>c.n>0).slice(0,5), categoryImages:Object.fromEntries(counted.map(c=>[c.slug,active.find(p=>p.category_id===c.id)?.image||defaults[c.slug]||'seed-2.svg']))};
 }
