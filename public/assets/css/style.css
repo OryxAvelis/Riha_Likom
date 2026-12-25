@@ -320,3 +320,7 @@ body{font-size:16px;background:var(--cream-light)}
  .brand .brand-owner-logo{width:50px;height:50px}
  .brand .brand-lockup{display:none}
 }
+
+/* V6.6: show the entire square catalogue packshot on each rotating hero card. */
+.hero-gallery .catalogue-hero-card{aspect-ratio:5/6;background:#f4ede2}
+.hero-gallery .catalogue-hero-card img{object-fit:contain}
