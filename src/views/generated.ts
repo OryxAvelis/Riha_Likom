@@ -119,7 +119,7 @@ out+=" — découvrez notre collection de parfums, oud, ambre et musc au Maroc.\
 out+=string(e(($pageTitle??SITE_NAME)));
 out+=" | ";
 out+=string(e(SITE_NAME));
-out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=5.1\">\n</head>\n<body class=\"page-";
+out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.2\">\n</head>\n<body class=\"page-";
 out+=string(e($currentPage));
 out+="\">\n<a class=\"skip-link\" href=\"#main-content\">";
 out+=string(t("Aller au contenu","الانتقال إلى المحتوى"));
@@ -293,7 +293,7 @@ out+="\">";
 }
 }
 }
-out+="<button class=\"btn btn-secondary btn-sm block\" type=\"submit\">";
+out+="<button class=\"btn btn-primary btn-sm block\" type=\"submit\">";
 out+=string(t("Ajouter au panier","أضف إلى السلة"));
 out+=" <span aria-hidden=\"true\">＋</span></button></form>\n    ";
 }else{
@@ -1116,12 +1116,6 @@ out+=string(e(($p)?.["name"]));
 out+="</h1><div class=\"product-detail-price\">";
 out+=string(money(($p)?.["price"]));
 out+="</div><div class=\"subtle-divider\"></div>\n ";
-if(truth(($p)?.["description"])){
-out+="<div class=\"product-description\">";
-out+=string(nl2br(e(($p)?.["description"])));
-out+="</div>";
-}
-out+=" ";
 if(truth($isDemo)){
 out+="<div class=\"notice-box\"><strong>";
 out+=string(t("Produit de démonstration","منتج توضيحي"));
@@ -1151,7 +1145,11 @@ out+="\" value=\"1\" inputmode=\"numeric\"><button type=\"button\" data-step=\"1
 out+=string(e(t("Augmenter","زيادة")));
 out+="\">+</button></div></div><button type=\"submit\" class=\"btn btn-primary btn-large add-cart-btn\">";
 out+=string(t("Ajouter au panier","أضف إلى السلة"));
-out+=" <span>↗</span></button></form>";
+out+=" <span aria-hidden=\"true\">＋</span></button><a class=\"product-cart-shortcut\" href=\"";
+out+=string(e(url("cart")));
+out+="\">";
+out+=string(t("Voir le panier","عرض السلة"));
+out+=" <span aria-hidden=\"true\">↗</span></a></form>";
 }
 out+=" <a class=\"text-link product-whatsapp\" href=\"";
 out+=string(e(whatsapp_link((string("Bonjour, je souhaite me renseigner sur : ")+string(($p)?.["name"])))));
@@ -1159,6 +1157,12 @@ out+="\" target=\"_blank\" rel=\"noopener noreferrer\">";
 out+=string(t("Une question ? Écrivez-nous sur WhatsApp","لديك سؤال؟ تواصل معنا على واتساب"));
 out+=" ↗</a>\n ";
 }
+if(truth(($p)?.["description"])){
+out+="<div class=\"product-description\">";
+out+=string(nl2br(e(($p)?.["description"])));
+out+="</div>";
+}
+out+=" ";
 out+=" <div class=\"product-benefits\"><div><span>✧</span><p><strong>";
 out+=string(t("Livraison nationale","توصيل لجميع المدن"));
 out+="</strong><small>";
