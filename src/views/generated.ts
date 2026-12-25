@@ -119,7 +119,7 @@ out+=" — découvrez notre collection de parfums, oud, ambre et musc au Maroc.\
 out+=string(e(($pageTitle??SITE_NAME)));
 out+=" | ";
 out+=string(e(SITE_NAME));
-out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.3\">\n</head>\n<body class=\"page-";
+out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.4\">\n</head>\n<body class=\"page-";
 out+=string(e($currentPage));
 out+="\">\n<a class=\"skip-link\" href=\"#main-content\">";
 out+=string(t("Aller au contenu","الانتقال إلى المحتوى"));
@@ -133,7 +133,7 @@ out+="\" aria-expanded=\"false\" aria-controls=\"main-navigation\" data-menu-tog
 out+=string(e(url("home")));
 out+="\" aria-label=\"Riha Likom — ";
 out+=string(e(t("Accueil","الرئيسية")));
-out+="\">\n      <span class=\"brand-icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 48 48\" width=\"38\" height=\"38\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.35\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M24 3 29 13 40 8 35 19 45 24 35 29 40 40 29 35 24 45 19 35 8 40 13 29 3 24 13 19 8 8 19 13Z\"/><circle cx=\"24\" cy=\"24\" r=\"8\"/><path d=\"M24 16v16M16 24h16\"/></svg></span>\n      <span class=\"brand-lockup\"><strong>RIHA <em>LIKOM</em></strong><small>MAISON DE PARFUM</small></span>\n    </a>\n    <nav class=\"site-nav\" id=\"main-navigation\" aria-label=\"";
+out+="\">\n      <span class=\"brand-icon brand-owner-logo\" aria-hidden=\"true\"><img src=\"/assets/img/riha-likom-logo.png\" width=\"66\" height=\"66\" alt=\"\"></span>\n      <span class=\"brand-lockup\"><strong>RIHA <em>LIKOM</em></strong><small>MAISON DE PARFUM</small></span>\n    </a>\n    <nav class=\"site-nav\" id=\"main-navigation\" aria-label=\"";
 out+=string(e(t("Navigation principale","القائمة الرئيسية")));
 out+="\">\n      <a ";
 out+=string((truth(($currentPage==="home"))?"aria-current=\"page\"":""));
