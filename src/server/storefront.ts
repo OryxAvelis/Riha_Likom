@@ -105,7 +105,7 @@ export async function storefront(req:Request){
       const id=int(f.get('product_id')),p=find(id),inCart=s.cart[id]||0;
       if(!p||!canBuy(p)||inCart>=Math.min(p.stock,99)||(!inCart&&Object.keys(s.cart).length>=(simulation?DEMO_CART_LIMIT:50))){flash('err',t('Ce produit est actuellement indisponible ou la quantité maximale est atteinte.','المنتج غير متوفر أو الكمية القصوى متوفرة بالفعل.'));}
       else{s.cart[id]=bound(inCart+Math.max(1,int(f.get('qty'))),1,Math.min(99,p.stock));flash('ok',t('Produit ajouté au panier.','تمت إضافة المنتج للسلة.'));}
-      s.checkoutId=randomUUID();const ret=txt(f,'return_page');if(ret==='home')return go('home');if(ret==='shop')return go('shop',Object.fromEntries(['cat','q','sort','available'].filter(k=>f.has('return_'+k)).map(k=>[k,txt(f!,'return_'+k).slice(0,100)])));return go('product',{id});
+      s.checkoutId=randomUUID();const ret=txt(f,'return_page');if(ret==='home')return go('home');if(ret==='shop')return go('shop',Object.fromEntries(['cat','q','sort','available','pg'].filter(k=>f.has('return_'+k)).map(k=>[k,txt(f!,'return_'+k).slice(0,100)])));return go('product',{id});
      }
      if(action==='update'){
       for(const [key,v] of f.entries()){const m=key.match(/^qty\[([1-9]\d*)\]$/);if(!m||!Object.hasOwn(s.cart,m[1]))continue;const p=find(int(m[1])),qty=int(v),max=p&&canBuy(p)?Math.min(p.stock,99):0;const valid=Math.min(qty,max);if(valid!==qty)limited=true;if(!valid)delete s.cart[m[1]];else s.cart[m[1]]=valid;}
