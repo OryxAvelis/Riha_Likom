@@ -119,7 +119,7 @@ out+=" — découvrez notre collection de parfums, oud, ambre et musc au Maroc.\
 out+=string(e(($pageTitle??SITE_NAME)));
 out+=" | ";
 out+=string(e(SITE_NAME));
-out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.2\">\n</head>\n<body class=\"page-";
+out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.3\">\n</head>\n<body class=\"page-";
 out+=string(e($currentPage));
 out+="\">\n<a class=\"skip-link\" href=\"#main-content\">";
 out+=string(t("Aller au contenu","الانتقال إلى المحتوى"));
@@ -1098,18 +1098,35 @@ out+="\">";
 out+=string(e(($p)?.["cat_name"]));
 out+="</a><span>/</span><span aria-current=\"page\">";
 out+=string(e(($p)?.["name"]));
-out+="</span></nav></div>\n<section class=\"section product-section\"><div class=\"container\"><div class=\"product-detail-wrap\">\n <div class=\"product-detail-img\"><img src=\"";
-out+=string(e($image));
-out+="\" alt=\"";
-out+=string(e(($p)?.["name"]));
-out+="\" fetchpriority=\"high\">";
+out+="</span></nav></div>\n<section class=\"section product-section\"><div class=\"container\"><div class=\"product-detail-wrap\">";
+const galleryMatch=process.env.RIHA_PREVIEW_ONLY==="1"?/^catalogue-preview-([0-9]{2})\.webp$/.exec(String($p?.image||"")):null;
+const galleryPhotos: {key:string;src:string;label:string;caption:string}[]=[];
+if(galleryMatch){
+ const prefix="/uploads/products/catalogue-preview-"+galleryMatch[1];
+ galleryPhotos.push({key:"studio",src:$image,label:t("Studio (IA)","استوديو (ذكاء اصطناعي)"),caption:t("Visuel studio illustratif généré par IA","صورة استوديو توضيحية مولدة بالذكاء الاصطناعي")});
+ const anglePages:string[]=["06","17","42"];
+ if(anglePages.includes(galleryMatch[1]))galleryPhotos.push({key:"angle",src:prefix+"-angle.webp",label:t("Angle 3/4 (IA)","زاوية جانبية (ذكاء اصطناعي)"),caption:t("Angle illustratif généré par IA · à vérifier sur le produit réel","زاوية توضيحية مولدة بالذكاء الاصطناعي · تحتاج للتحقق من المنتج الحقيقي")});
+ galleryPhotos.push({key:"original",src:prefix+"-original.webp",label:t("Catalogue","الكتالوج"),caption:t("Photo originale du catalogue fourni","الصورة الأصلية من الكتالوج المقدم")},{key:"detail",src:prefix+"-original.webp",label:t("Détail","تفاصيل"),caption:t("Agrandissement de la photo originale","تكبير الصورة الأصلية")});
+ out+='<div class="product-gallery" role="group" aria-label="'+e(t("Photos du parfum","صور العطر"))+'">';
+ for(const [i,photo] of galleryPhotos.entries())out+='<input class="product-gallery-radio" type="radio" name="product-photo" id="product-photo-'+photo.key+'" aria-label="'+e(photo.label)+'" '+(i===0?'checked':'')+'>';
+ out+='<div class="product-detail-img product-gallery-stage">';
+ for(const [i,photo] of galleryPhotos.entries())out+='<figure class="product-gallery-frame frame-'+photo.key+'"><img src="'+e(photo.src)+'" alt="'+e($p.name+" — "+photo.label)+'" '+(i===0?'fetchpriority="high"':'loading="lazy"')+'><figcaption>'+e(photo.caption)+'</figcaption></figure>';
+}else{
+ out+='<div class="product-detail-img"><img src="'+e($image)+'" alt="'+e($p.name)+'" fetchpriority="high">';
+}
 if(truth($isDemo)){
 out+="<span class=\"product-tag\">";
 out+=string(t("Aperçu","عرض توضيحي"));
 out+="</span>";
 }
 out+=favorite_button({...ctx,"p":$p,"image":$image,"isDemo":$isDemo,"relatedProducts":$relatedProducts});
-out+="</div>\n <div class=\"product-detail-info\"><span class=\"eyebrow\">";
+out+="</div>";
+if(galleryMatch){
+ out+='<div class="product-gallery-thumbs">';
+ for(const photo of galleryPhotos)out+='<label for="product-photo-'+photo.key+'" class="product-gallery-thumb thumb-'+photo.key+'"><span><img src="'+e(photo.src)+'" alt="" loading="lazy"></span><strong>'+e(photo.label)+'</strong></label>';
+ out+='</div></div>';
+}
+out+=" <div class=\"product-detail-info\"><span class=\"eyebrow\">";
 out+=string(e(($p)?.["cat_name"]));
 out+=" · RIHA LIKOM</span><h1>";
 out+=string(e(($p)?.["name"]));
