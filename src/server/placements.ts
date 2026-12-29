@@ -35,7 +35,7 @@ export function homeProducts(products:Product[],layout:Layout):Product[]{
 }
 export function shopProducts(products:Product[],layout:Layout):Product[]{return selectedProducts(products,layout.shop_order,true);}
 export async function readLayout(s:State,strict=false):Promise<Layout>{
- if(demoMode())return parsePreviewLayout(s.previewLayout)||EMPTY_LAYOUT;
+ if(demoMode()&&!(process.env.RIHA_PREVIEW_ONLY==='1'&&process.env.RIHA_ADMIN_CREDENTIAL))return parsePreviewLayout(s.previewLayout)||EMPTY_LAYOUT;
  const r=await db().from('storefront_layout').select('version,home_order,shop_order').eq('id',1).maybeSingle();
  if(r.error||!r.data){
   if(strict)throw Error('Migration de placement requise ou service indisponible.');
