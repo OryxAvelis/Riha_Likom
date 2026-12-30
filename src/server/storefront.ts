@@ -34,13 +34,14 @@ export function quote(rows:CartRow[],fee:number,checkoutId:string){
 export function responseHeaders(){return new Headers({'Cache-Control':'private, no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()'});}
 function render(req:Request,s:State,html:string,status=200,h=responseHeaders()){
  html=html.replace('</head>','<link rel="icon" type="image/png" sizes="512x512" href="/assets/img/riha-likom-logo.png?v=20261230"></head>');
+ // Stretch the existing product-name link over the card without intercepting its controls.
+ html=html.replace('</head>','<style>.product-card{position:relative;isolation:isolate;cursor:pointer}.product-card-name::after{content:"";position:absolute;inset:0;z-index:1;cursor:pointer;border-radius:inherit}.product-card-name:focus-visible::after{outline:3px solid #ba924c;outline-offset:-3px}.product-card .quick-add,.product-card-arrow{position:relative;z-index:2}.product-card .favorite-button{z-index:3}</style></head>');
  if(demoMode()){h.set('X-Robots-Tag','noindex, nofollow, noarchive');html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>').replace('<main id="main-content">','<div role="status" style="padding:8px;text-align:center;color:#fff;background:#876131">'+(publicSimulation()?(s.lang==='ar'?'عرض تجريبي غير تجاري · مخزون وأسعار توضيحية · لا طلب ولا دفع حقيقي':'APERÇU NON COMMERCIAL · stock et prix simulés · aucune commande ni paiement réel'):'APERÇU NON COMMERCIAL · catalogue, prix et stock à valider · aucune commande réelle')+'</div><main id="main-content">');}
  if(publicSimulation()){
   const ar=s.lang==='ar';
   // Keep the existing store look while marking every tester action as a simulation.
   html=html.replaceAll('Disponible · prêt à commander','Disponible pour le test').replaceAll('متوفر للطلب','متوفر للتجربة')
-   .replace(/<span class="product-card-reveal"/g,'<span class="product-tag">'+(ar?'تجربة':'Démo')+'</span><span class="product-card-reveal"')
-   .replaceAll('Commander par WhatsApp','Contact (démo)').replaceAll('طلب عبر واتساب','اتصال (تجريبي)');
+      .replaceAll('Commander par WhatsApp','Contact (démo)').replaceAll('طلب عبر واتساب','اتصال (تجريبي)');
   if(html.includes('id="checkout-form"')){
    const notice=ar?'هذه معلومات وهمية جاهزة؛ لا تدخل معلوماتك الشخصية. لا يوجد طلب حقيقي.':'Coordonnées fictives préremplies. Ne saisissez aucune donnée personnelle. Aucun achat ni livraison.';
    html=html.replace('<form method="post" class="checkout-form-card" id="checkout-form">','<form method="post" autocomplete="off" class="checkout-form-card" id="checkout-form"><div class="notice-box" role="status"><strong>'+(ar?'محاكاة فقط':'Commande de démonstration')+'</strong><p>'+notice+'</p></div>');
