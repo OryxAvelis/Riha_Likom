@@ -38,10 +38,12 @@ export function helpers(ctx:ViewContext){
 
 export function homeCategoryView(categories:any[],products:any[]){
  const active=products.filter(p=>p.is_active);
+ const ordered=[...[10029,10059,10035].flatMap(id=>active.filter(p=>p.id===id)),...active.filter(p=>![10029,10059,10035].includes(p.id))];
+ const heroSlides=ordered.slice(0,3).map(p=>({asset:productImage(p.image),title:p.name.split(' — ')[1]||p.name,alt:p.name}));
  const imported=active.some(p=>String(p.image||'').startsWith('catalogue-preview-'));
  const counted=categories.map(c=>({...c,n:active.filter(p=>p.category_id===c.id).length}));
  const defaults:Record<string,string>={oud:'seed-1.svg',amber:'seed-4.svg',musk:'seed-6.svg',floral:'seed-9.svg',bakhoor:'seed-11.svg'};
- if(!imported)return {categories:counted,categoryImages:defaults};
+ if(!imported)return {categories:counted,categoryImages:defaults,heroSlides};
  const selected=counted.filter(c=>c.n>0&&c.slug!=='perfume').sort((a,b)=>b.n-a.n||a.id-b.id).slice(0,5);
- return {categories:selected.length?selected:counted.filter(c=>c.n>0).slice(0,5), categoryImages:Object.fromEntries(counted.map(c=>[c.slug,active.find(p=>p.category_id===c.id)?.image||defaults[c.slug]||'seed-2.svg']))};
+ return {heroSlides,categories:selected.length?selected:counted.filter(c=>c.n>0).slice(0,5), categoryImages:Object.fromEntries(counted.map(c=>[c.slug,active.find(p=>p.category_id===c.id)?.image||defaults[c.slug]||'seed-2.svg']))};
 }

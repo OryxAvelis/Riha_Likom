@@ -742,13 +742,11 @@ out+="</span></div>\n    </div>\n  </div>\n  <div class=\"hero-visual hero-galle
 out+=string(e(t("Aperçus de fragrances","مجموعات العطور")));
 out+="\">\n    <div class=\"hero-image-glow\" aria-hidden=\"true\"></div>\n    <span class=\"hero-visual-small\">";
 out+=string(t("Collection signature","مجموعة مميزة"));
-out+=" <span data-gallery-number>— 01 / 03</span></span>\n    <div class=\"gallery-stage\">\n      ";
+out+=" <span data-gallery-number>— 01 / ";
+out+=string(String(process.env.RIHA_PREVIEW_ONLY==="1"?Math.max(1,ctx.heroSlides?.length||0):3).padStart(2,"0"));
+out+="</span></span>\n    <div class=\"gallery-stage\">\n      ";
 // Use the real preview catalogue imagery in the public prototype.
-$heroSlides=process.env.RIHA_PREVIEW_ONLY==="1"?[
- {asset:"/uploads/products/catalogue-preview-35.webp",title:"Maira Royale",alt:t("Manasik Maira Royale — visuel studio illustratif","ماناسك مايرا رويال — صورة استوديو توضيحية")},
- {asset:"/uploads/products/catalogue-preview-05.webp",title:"Hissa Imperium",alt:t("Manasik Hissa Imperium — visuel studio illustratif","ماناسك حصة إمبيريوم — صورة استوديو توضيحية")},
- {asset:"/uploads/products/catalogue-preview-29.webp",title:"Oud Al Ameerah Intense",alt:t("Manasik Oud Al Ameerah Intense — visuel studio illustratif","ماناسك عود الأميرة إنتنس — صورة استوديو توضيحية")}
-]:[{["asset"]:"hero-prod-qasas-gold.webp",["title"]:t("Une note d’or","لمسة ذهبية"),["alt"]:t("Aperçu de flacon doré","عرض زجاجة ذهبية")},{["asset"]:"hero-prod-oud.webp",["title"]:t("Le caractère de l’oud","جاذبية العود"),["alt"]:t("Aperçu de flacon oud","عرض زجاجة عود")},{["asset"]:"hero-prod-qasas-red.webp",["title"]:t("Une touche florale","لمسة زهرية"),["alt"]:t("Aperçu de flacon rouge","عرض زجاجة حمراء")}];
+$heroSlides=process.env.RIHA_PREVIEW_ONLY==="1"?(ctx.heroSlides?.length?ctx.heroSlides:[{asset:"/assets/img/riha-likom-logo.png",title:"RIHA LIKOM",alt:"Riha Likom"}]):[{["asset"]:"hero-prod-qasas-gold.webp",["title"]:t("Une note d’or","لمسة ذهبية"),["alt"]:t("Aperçu de flacon doré","عرض زجاجة ذهبية")},{["asset"]:"hero-prod-oud.webp",["title"]:t("Le caractère de l’oud","جاذبية العود"),["alt"]:t("Aperçu de flacon oud","عرض زجاجة عود")},{["asset"]:"hero-prod-qasas-red.webp",["title"]:t("Une touche florale","لمسة زهرية"),["alt"]:t("Aperçu de flacon rouge","عرض زجاجة حمراء")}];
 out+="      ";
 for(const __entry7 of entries($heroSlides)){$i=__entry7[0];$slide=__entry7[1];
 out+="<div class=\"gallery-card ";
