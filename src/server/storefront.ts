@@ -18,7 +18,7 @@ const publicSimulation=()=>process.env.RIHA_PREVIEW_ONLY==='1';
 const DEMO_STOCK=10, DEMO_CART_LIMIT=12;
 type DemoReceipt={id:number;code:string;createdAt:string;items:[number,number,number][];fee:number};
 type PreviewState=State & {demoReceipt?:DemoReceipt};
-const exampleCustomer:Customer={customer_name:'Client Démonstration',phone:'0600000000',city:'Casablanca',address:'Adresse fictive — exemple de livraison',notes:'Simulation : aucune livraison réelle'};
+const exampleCustomer:Customer={customer_name:'Client Démonstration',phone:'0600000000',city:'Bouznika',address:'Adresse fictive — exemple de livraison',notes:'Simulation : aucune livraison réelle'};
 function demoOrder(receipt:DemoReceipt|undefined,products:Product[],code:string){
  if(!receipt||!code||!constantEqual(receipt.code,code))return null;
  const itemRows=receipt.items.map(([id,quantity,cents])=>({product_name:products.find(p=>p.id===id)?.name||'Parfum #'+id,quantity,unit_price:cents/100}));
@@ -39,6 +39,35 @@ function render(req:Request,s:State,html:string,status=200,h=responseHeaders()){
  if(demoMode()){h.set('X-Robots-Tag','noindex, nofollow, noarchive');html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>').replace('<main id="main-content">','<div role="status" style="padding:8px;text-align:center;color:#fff;background:#876131">'+(publicSimulation()?(s.lang==='ar'?'عرض تجريبي غير تجاري · مخزون وأسعار توضيحية · لا طلب ولا دفع حقيقي':'APERÇU NON COMMERCIAL · stock et prix simulés · aucune commande ni paiement réel'):'APERÇU NON COMMERCIAL · catalogue, prix et stock à valider · aucune commande réelle')+'</div><main id="main-content">');}
  if(publicSimulation()){
   const ar=s.lang==='ar';
+  // The owner confirmed free delivery in Bouznika; real-order safeguards stay intact.
+  const freeLabel=ar?'توصيل مجاني داخل بوزنيقة':'Livraison offerte à Bouznika';
+  html=html
+   .replaceAll('APERÇU NON COMMERCIAL · stock et prix simulés · aucune commande ni paiement réel',freeLabel+' · Commandes à venir')
+   .replaceAll('عرض تجريبي غير تجاري · مخزون وأسعار توضيحية · لا طلب ولا دفع حقيقي',freeLabel+' · الطلبات قريباً')
+   .replace(/<span>Livraison offerte dès [^<]*<\/span>/g,'<span>'+freeLabel+'</span>')
+   .replace(/<span>توصيل مجاني ابتداءً من [^<]*<\/span>/g,'<span>'+freeLabel+'</span>')
+   .replaceAll('Livraison partout au Maroc',freeLabel)
+   .replaceAll('Livraison nationale',freeLabel)
+   .replaceAll('توصيل لجميع أنحاء المغرب',freeLabel)
+   .replaceAll('توصيل لجميع المدن',freeLabel)
+   .replaceAll('avec livraison au Maroc','avec livraison gratuite à Bouznika')
+   .replaceAll('مع التوصيل بالمغرب','مع التوصيل المجاني داخل بوزنيقة')
+   .replaceAll('Une livraison simple, partout au Maroc.',freeLabel+'.')
+   .replaceAll('توصيل بسيط إلى جميع أنحاء المغرب.',freeLabel+'.')
+   .replaceAll('Nous livrons partout au Maroc. Les délais sont généralement confirmés lors du contact téléphonique.','La livraison est prévue uniquement à Bouznika. Les délais seront confirmés avant la commande réelle.')
+   .replaceAll('نوصل إلى جميع أنحاء المغرب، ويتم عادة تأكيد المدة عند الاتصال الهاتفي.','التوصيل داخل بوزنيقة فقط. سيتم تأكيد المدة قبل الطلب الحقيقي.')
+   .replace(/Les frais sont indiqués dans le récapitulatif avant la confirmation de la commande\. La livraison est offerte dès [^<]+\./g,'La livraison est offerte à Bouznika, sans minimum de commande.')
+   .replace(/تظهر الرسوم في ملخص الطلب، والتوصيل مجاني ابتداءً من [^<]+\./g,'التوصيل مجاني داخل بوزنيقة، بدون حد أدنى للطلب.')
+   .replaceAll('Livraison offerte débloquée !',freeLabel)
+   .replaceAll('تم تفعيل التوصيل المجاني!',freeLabel)
+   .replaceAll('Votre commande bénéficie de la livraison gratuite.','Aucun minimum de commande.')
+   .replaceAll('طلبك يستفيد من التوصيل المجاني.','بدون حد أدنى للطلب.')
+   .replace(/<div class="cart-shipping-track"[\s\S]*?<\/div>\s*<div class="cart-shipping-markers">[\s\S]*?<\/div>/g,'')
+   .replaceAll('Ex. Casablanca','Ex. Bouznika').replaceAll('مثال: الدار البيضاء','مثال: بوزنيقة')
+   .replaceAll('Ajoutez les produits au panier puis confirmez vos coordonnées sur la page de commande.','Ajoutez vos produits au panier et essayez la commande de test. Les commandes réelles ne sont pas encore ouvertes.')
+   .replaceAll('أضف المنتجات للسلة ثم أدخل بياناتك لتأكيد الطلب.','أضف المنتجات للسلة وجرب الطلب التجريبي. الطلبات الحقيقية غير مفتوحة بعد.')
+   .replaceAll('Notre équipe vous contacte après l’enregistrement de la commande.','La commande de test reste dans votre navigateur. Aucun message ni envoi réel.')
+   .replaceAll('يتواصل فريقنا معك بعد تسجيل طلبك.','يبقى الطلب التجريبي في متصفحك. لا يتم إرسال طلب حقيقي.');
   // Keep the existing store look while marking every tester action as a simulation.
   html=html.replaceAll('Disponible · prêt à commander','Disponible pour le test').replaceAll('متوفر للطلب','متوفر للتجربة')
       .replaceAll('Commander par WhatsApp','Contact (démo)').replaceAll('طلب عبر واتساب','اتصال (تجريبي)');
@@ -80,6 +109,7 @@ export async function storefront(req:Request){
     return render(req,s,view[page](ctx));
    }
    const [{products,categories},cfg,layout]=await Promise.all([catalog(),shopSettings(),page==='home'||page==='shop'?readLayout(s):Promise.resolve(EMPTY_LAYOUT)]);
+   if(simulation){cfg.delivery_fee=0;cfg.free_delivery_threshold=0;}
    ctx.freeDelivery=cfg.free_delivery_threshold;
    const feeFor=(sub:number)=>cfg.free_delivery_threshold>0&&sub>=cfg.free_delivery_threshold?0:cfg.delivery_fee;
    const active=products.filter(p=>p.is_active).map(p=>simulation&&p.is_demo&&String(p.image||'').startsWith('catalogue-preview-')?{...p,is_demo:false,stock:DEMO_STOCK}:p);
