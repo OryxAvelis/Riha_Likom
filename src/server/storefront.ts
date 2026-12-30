@@ -33,6 +33,7 @@ export function quote(rows:CartRow[],fee:number,checkoutId:string){
 }
 export function responseHeaders(){return new Headers({'Cache-Control':'private, no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()'});}
 function render(req:Request,s:State,html:string,status=200,h=responseHeaders()){
+ html=html.replace('</head>','<link rel="icon" type="image/png" sizes="512x512" href="/assets/img/riha-likom-logo.png?v=20261230"></head>');
  if(demoMode()){h.set('X-Robots-Tag','noindex, nofollow, noarchive');html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>').replace('<main id="main-content">','<div role="status" style="padding:8px;text-align:center;color:#fff;background:#876131">'+(publicSimulation()?(s.lang==='ar'?'عرض تجريبي غير تجاري · مخزون وأسعار توضيحية · لا طلب ولا دفع حقيقي':'APERÇU NON COMMERCIAL · stock et prix simulés · aucune commande ni paiement réel'):'APERÇU NON COMMERCIAL · catalogue, prix et stock à valider · aucune commande réelle')+'</div><main id="main-content">');}
  if(publicSimulation()){
   const ar=s.lang==='ar';
