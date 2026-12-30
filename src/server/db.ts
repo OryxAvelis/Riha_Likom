@@ -20,13 +20,13 @@ export async function catalog(admin=false):Promise<{categories:Category[];produc
    try{
     const conn=db();
     const batch=result(await conn.from('products').select('*,categories(name,slug)').eq('is_demo',true).eq('is_active',true).like('image','catalogue-preview-%').order('id',{ascending:false}).limit(500));
-    if(batch.length){
+    {
      const products=batch.map(p=>({...normalize(p),stock:0,is_demo:true}));
      const used=new Set(products.map(p=>p.category_id));
      const categories=(result(await conn.from('categories').select('*').order('id')) as Category[]).map(c=>({...c,id:Number(c.id)})).filter(c=>used.has(c.id));
      return {categories,products};
     }
-   }catch(e){console.warn('Protected catalogue unavailable, using the bundled example catalogue');}
+   }catch(e){throw new Error('Catalogue temporairement indisponible');}
   }
   return structuredClone(sample) as any;
  }
