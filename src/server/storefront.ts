@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import * as view from '../views/generated';
+import {productArabic,categoryArabic} from './catalog-ar';
 import {helpers,isDemo,productImage,homeCategoryView,type ViewContext} from '../views/helpers';
 import {catalog,shopSettings,rate,placeOrder,findOrder,demoMode,type Product,type CartRow,type Customer} from './db';
 import {readState,saveState,checkCsrf,constantEqual,type State} from './session';
@@ -85,6 +86,14 @@ function render(req:Request,s:State,html:string,status=200,h=responseHeaders()){
  }
  const storage=process.env.SUPABASE_URL;
  if(storage){try{const origin=new URL(storage).origin; html=html.replace('</head>','<meta name="riha-image-origin" content="'+origin.replace(/[^\w:/.-]/g,'')+'"></head>');}catch{}}
+ if(s.lang==='ar'){
+  html=html.replace('class="lang-switch" aria-label="Langue"','class="lang-switch" aria-label="اللغة"')
+   .replace('>FR</a><span>/</span>',' aria-label="الفرنسية" title="الفرنسية">ف</a><span>/</span>')
+   .replace('>AR</a></div>',' aria-label="العربية" title="العربية">ع</a></div>')
+   .replace(/(\d[\d ,.]*) MAD(?=[<"\s])/g,'$1 د.م.')
+   .replaceAll('· RIHA LIKOM','· ريحة ليكم')
+   .replaceAll('في جميع أنحاء المغرب','داخل بوزنيقة فقط');
+ }
  saveState(req,h,s);return new Response(html,{status,headers:h});
 }
 export async function storefront(req:Request){
@@ -112,21 +121,24 @@ export async function storefront(req:Request){
    if(simulation){cfg.delivery_fee=0;cfg.free_delivery_threshold=0;}
    ctx.freeDelivery=cfg.free_delivery_threshold;
    const feeFor=(sub:number)=>cfg.free_delivery_threshold>0&&sub>=cfg.free_delivery_threshold?0:cfg.delivery_fee;
-   const active=products.filter(p=>p.is_active).map(p=>simulation&&p.is_demo&&String(p.image||'').startsWith('catalogue-preview-')?{...p,is_demo:false,stock:DEMO_STOCK}:p);
+   const originals=products.filter(p=>p.is_active).map(p=>simulation&&p.is_demo&&String(p.image||'').startsWith('catalogue-preview-')?{...p,is_demo:false,stock:DEMO_STOCK}:p);
+   const sourceById=new Map(originals.map(p=>[p.id,p]));
+   const active=s.lang==='ar'?originals.map(productArabic):originals;
+   const localizedCategories=s.lang==='ar'?categories.map(c=>({...c,name:categoryArabic(c.slug,c.name)})):categories;
    const find=(id:number)=>active.find(p=>p.id===id);
    const canBuy=(p:Product|undefined)=>!!p&&!isDemo(p)&&p.stock>0;
    if(page==='home'){
-    Object.assign(ctx,homeCategoryView(categories,active));
+    Object.assign(ctx,homeCategoryView(localizedCategories,active));
     ctx.featured=homeProducts(active,layout);
    }else if(page==='shop'){
     ctx.slug=categories.some(c=>c.slug===query.cat)?query.cat:'';
     ctx.search=(query.q||'').trim().slice(0,100);ctx.available=query.available==='1';
     ctx.sortLabels={new:t('Nouveautés','الأحدث'),price_asc:t('Prix croissant','السعر من الأقل'),price_desc:t('Prix décroissant','السعر من الأعلى'),name:t('Nom A – Z','الاسم أبجدياً')};
     if(layout.shop_order!==null)ctx.sortLabels={selection:t('Sélection de la boutique','اختيار المتجر'),...ctx.sortLabels};
-    ctx.sort=Object.hasOwn(ctx.sortLabels,query.sort||'')?query.sort:(layout.shop_order!==null?'selection':'new');ctx.categories=categories;
+    ctx.sort=Object.hasOwn(ctx.sortLabels,query.sort||'')?query.sort:(layout.shop_order!==null?'selection':'new');ctx.categories=localizedCategories;
     const q=ctx.search.toLocaleLowerCase();
     const selected=ctx.sort==='selection'?shopProducts(active,layout):active;
-    ctx.products=selected.filter(p=>(!ctx.slug||p.cat_slug===ctx.slug)&&(!q||[p.name,p.description,p.cat_name].some(v=>String(v||'').toLocaleLowerCase().includes(q)))&&(!ctx.available||canBuy(p))).sort((a,b)=>ctx.sort==='selection'?0:ctx.sort==='price_asc'?a.price-b.price||b.id-a.id:ctx.sort==='price_desc'?b.price-a.price||b.id-a.id:ctx.sort==='name'?a.name.localeCompare(b.name):b.id-a.id);
+    ctx.products=selected.filter(p=>(!ctx.slug||p.cat_slug===ctx.slug)&&(!q||[p.name,p.description,p.cat_name,sourceById.get(p.id)?.name,sourceById.get(p.id)?.description,sourceById.get(p.id)?.cat_name].some(v=>String(v||'').toLocaleLowerCase().includes(q)))&&(!ctx.available||canBuy(p))).sort((a,b)=>ctx.sort==='selection'?0:ctx.sort==='price_asc'?a.price-b.price||b.id-a.id:ctx.sort==='price_desc'?b.price-a.price||b.id-a.id:ctx.sort==='name'?a.name.localeCompare(b.name):b.id-a.id);
    }else if(page==='product'){
     const p=find(int(query.id));if(!p){flash('err',t('Produit introuvable.','المنتج غير موجود.'));return go('shop');}
     Object.assign(ctx,{p,pageTitle:p.name,image:productImage(p.image),isDemo:isDemo(p),relatedProducts:active.filter(x=>x.category_id===p.category_id&&x.id!==p.id).sort((a,b)=>Number(b.featured)-Number(a.featured)||b.id-a.id).slice(0,4)});
