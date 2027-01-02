@@ -97,8 +97,8 @@
   };
   const syncPlay=()=>{
     const label=userPaused?play.dataset.playLabel:play.dataset.pauseLabel;
-    play.setAttribute('aria-label',label||'');play.title=label||'';play.dataset.paused=String(userPaused);
-    play.querySelector('[data-play-icon]').textContent=userPaused?'▶︎':'Ⅱ';
+    play.setAttribute('aria-label',label||'');play.title=label||'';
+    play.querySelector('[data-play-icon]').textContent=userPaused?'▶':'Ⅱ';
     if(progressTrack)progressTrack.hidden=userPaused||motion.matches;
   };
   const render=(manual=false)=>{
