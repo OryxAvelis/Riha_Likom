@@ -93,7 +93,7 @@ out+="</p>\n <div data-favorite-list class=\"favorites-list\"></div>\n <a class=
 out+=string(e(url("shop")));
 out+="\">";
 out+=string(t("Explorer la boutique","تصفح المتجر"));
-out+=" ↗</a>\n</dialog>\n<div class=\"sr-only\" data-favorite-announcement aria-live=\"polite\"></div>\n<script src=\"assets/js/main.js?v=7.0\" defer></script>\n<script src=\"assets/js/favorites.js?v=5.1\" defer></script>\n</body></html>\n";
+out+=" ↗</a>\n</dialog>\n<div class=\"sr-only\" data-favorite-announcement aria-live=\"polite\"></div>\n<script src=\"assets/js/main.js?v=7.2\" defer></script>\n<script src=\"assets/js/favorites.js?v=5.1\" defer></script>\n</body></html>\n";
 return out;
 }
 
@@ -125,7 +125,7 @@ out+=" — découvrez notre collection de parfums, oud, ambre et musc au Maroc.\
 out+=string(e(($pageTitle??SITE_NAME)));
 out+=" | ";
 out+=string(e(SITE_NAME));
-out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.6\">\n<link rel=\"stylesheet\" href=\"/assets/css/campaign.css?v=7.1\">\n</head>\n<body class=\"page-";
+out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.6\">\n<link rel=\"stylesheet\" href=\"/assets/css/campaign.css?v=7.2\">\n</head>\n<body class=\"page-";
 out+=string(e($currentPage));
 out+="\">\n<a class=\"skip-link\" href=\"#main-content\">";
 out+=string(t("Aller au contenu","الانتقال إلى المحتوى"));
