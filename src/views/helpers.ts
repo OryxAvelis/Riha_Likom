@@ -39,7 +39,7 @@ export function helpers(ctx:ViewContext){
 export function homeCategoryView(categories:any[],products:any[]){
  const active=products.filter(p=>p.is_active);
  const ordered=[...[10029,10059,10035].flatMap(id=>active.filter(p=>p.id===id)),...active.filter(p=>![10029,10059,10035].includes(p.id))];
- const heroSlides=ordered.slice(0,3).map(p=>({asset:productImage(p.image),title:p.name.split(' — ')[1]||p.name,alt:p.name}));
+ const heroSlides=ordered.slice(0,3).map(p=>({id:p.id,asset:productImage(p.image),title:p.name.split(' — ')[1]||p.name,alt:p.name,brand:p.name.split(' — ')[0]||'',size:p.name.split(' — ')[2]||''}));
  const imported=active.some(p=>String(p.image||'').startsWith('catalogue-preview-'));
  const counted=categories.map(c=>({...c,n:active.filter(p=>p.category_id===c.id).length}));
  const defaults:Record<string,string>={oud:'seed-1.svg',amber:'seed-4.svg',musk:'seed-6.svg',floral:'seed-9.svg',bakhoor:'seed-11.svg'};
