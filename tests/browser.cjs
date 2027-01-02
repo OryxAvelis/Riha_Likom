@@ -19,6 +19,19 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8766';
  }
  await page.goto(base+'/index.php?page=home&lang=ar');assert.equal(await page.locator('html').getAttribute('dir'),'rtl');assert.equal(await page.locator('[data-orbit-hero]').count(),1);assert.equal(await page.locator('h1').innerText(),await page.locator('.gallery-active').getAttribute('data-title'));
  await page.emulateMedia({reducedMotion:'reduce'});await page.locator('[data-gallery-dot="2"]').click();assert.equal(await page.locator('[data-gallery-dot="2"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-gallery-caption]').innerText(),await page.locator('.gallery-active').getAttribute('data-title'));assert.equal(await page.locator('[data-gallery-product-link]').getAttribute('href'),await page.locator('.gallery-active').getAttribute('data-href'));
+ // Check the actual selected-circle outline, not just the unscaled button box.
+ for(const lang of ['fr','ar']){
+  await page.goto(base+'/index.php?page=home&lang='+lang);
+  await page.locator('.orbit-controls:not([hidden])').waitFor();
+  for(const width of [320,360,390,768,1440]){
+   await page.setViewportSize({width,height:844});
+   for(const index of [0,1,2]){
+    await page.locator('[data-gallery-dot="'+index+'"]').click();
+    const spacing=await page.evaluate(()=>{const actions=document.querySelector('.orbit-actions').getBoundingClientRect(), circle=document.querySelector('.orbit-thumb[aria-pressed=true] .orbit-thumb-medallion').getBoundingClientRect();return {gap:circle.top-7-actions.bottom,overflow:document.documentElement.scrollWidth-innerWidth};});
+    assert.ok(spacing.gap>=14,JSON.stringify({lang,width,index,...spacing}));assert.ok(spacing.overflow<=0,JSON.stringify(spacing));
+   }
+  }
+ }
  await page.setViewportSize({width:390,height:844});await page.locator('[data-menu-toggle]').click();await page.clock.fastForward(350);assert.equal(await page.locator('[data-menu-toggle]').getAttribute('aria-expanded'),'true');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.goto(base+'/admin/');assert.equal(await page.locator('.a-login-box').count(),1);await page.goto(base+'/admin/orders.php');assert.match(page.url(),/\/admin\/?$/);assert.equal(await page.locator('.a-login-box').count(),1);
  assert.deepEqual(errors,[]);
