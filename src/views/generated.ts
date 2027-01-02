@@ -93,7 +93,7 @@ out+="</p>\n <div data-favorite-list class=\"favorites-list\"></div>\n <a class=
 out+=string(e(url("shop")));
 out+="\">";
 out+=string(t("Explorer la boutique","تصفح المتجر"));
-out+=" ↗</a>\n</dialog>\n<div class=\"sr-only\" data-favorite-announcement aria-live=\"polite\"></div>\n<script src=\"assets/js/main.js?v=5.1\" defer></script>\n<script src=\"assets/js/favorites.js?v=5.1\" defer></script>\n</body></html>\n";
+out+=" ↗</a>\n</dialog>\n<div class=\"sr-only\" data-favorite-announcement aria-live=\"polite\"></div>\n<script src=\"assets/js/main.js?v=8.0\" defer></script>\n<script src=\"assets/js/favorites.js?v=5.1\" defer></script>\n</body></html>\n";
 return out;
 }
 
@@ -125,7 +125,9 @@ out+=" — découvrez notre collection de parfums, oud, ambre et musc au Maroc.\
 out+=string(e(($pageTitle??SITE_NAME)));
 out+=" | ";
 out+=string(e(SITE_NAME));
-out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.6\">\n</head>\n<body class=\"page-";
+out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.6\">\n";
+if($currentPage==="home")out+='<link rel="stylesheet" href="/assets/css/orbit-hero.css?v=1.0">\n';
+out+="</head>\n<body class=\"page-";
 out+=string(e($currentPage));
 out+="\">\n<a class=\"skip-link\" href=\"#main-content\">";
 out+=string(t("Aller au contenu","الانتقال إلى المحتوى"));
@@ -720,73 +722,36 @@ let $categoryImages=ctx["categoryImages"];
 let $featured=ctx["featured"];
 let $p=ctx["p"];
 out+=header({...ctx,"heroSlides":$heroSlides,"i":$i,"slide":$slide,"categories":$categories,"cat":$cat,"categoryImages":$categoryImages,"featured":$featured,"p":$p});
-out+="<section class=\"hero-modern\">\n  <div class=\"hero-copy\">\n    <div class=\"hero-copy-inner\">\n      <span class=\"eyebrow\"><span class=\"eyebrow-line\"></span>";
-out+=string(t("L’art du parfum, à la marocaine","فن العطور بروح مغربية"));
-out+="</span>\n      <h1>";
-out+=string(t("Une fragrance.","عطر واحد."));
-out+="<br><em>";
-out+=string(t("Mille émotions.","ألف إحساس."));
-out+="</em></h1>\n      <p>";
-out+=string(t("Des senteurs qui racontent une histoire. Explorez notre collection inspirée des traditions du parfum au Maroc, de l’oud intense aux fleurs délicates.","روائح تحكي حكاية. اكتشفوا مجموعتنا المستوحاة من تقاليد العطور المغربية، من العود الغني إلى الزهور الرقيقة."));
-out+="</p>\n      <div class=\"hero-buttons\"><a class=\"btn btn-primary\" href=\"";
-out+=string(e(url("shop")));
-out+="\">";
-out+=string(t("Découvrir la collection","اكتشف المجموعة"));
-out+=" <span aria-hidden=\"true\">↗</span></a><a class=\"text-link\" href=\"";
-out+=string(e(url("about")));
-out+="\">";
-out+=string(t("Notre histoire","قصتنا"));
-out+=" <span aria-hidden=\"true\">→</span></a></div>\n      <div class=\"hero-mini\"><span class=\"hero-mini-star\" aria-hidden=\"true\">✧</span><span>";
-out+=string(t("Votre prochaine signature olfactive vous attend.","عطرك المميز القادم في انتظارك."));
-out+="</span></div>\n    </div>\n  </div>\n  <div class=\"hero-visual hero-gallery\" data-hero-gallery aria-label=\"";
-out+=string(e(t("Aperçus de fragrances","مجموعات العطور")));
-out+="\">\n    <div class=\"hero-image-glow\" aria-hidden=\"true\"></div>\n    <span class=\"hero-visual-small\">";
-out+=string(t("Collection signature","مجموعة مميزة"));
-out+=" <span data-gallery-number>— 01 / ";
-out+=string(String(process.env.RIHA_PREVIEW_ONLY==="1"?Math.max(1,ctx.heroSlides?.length||0):3).padStart(2,"0"));
-out+="</span></span>\n    <div class=\"gallery-stage\">\n      ";
-// Use the real preview catalogue imagery in the public prototype.
-$heroSlides=process.env.RIHA_PREVIEW_ONLY==="1"?(ctx.heroSlides?.length?ctx.heroSlides:[{asset:"/assets/img/riha-likom-logo.png",title:"RIHA LIKOM",alt:"Riha Likom"}]):[{["asset"]:"hero-prod-qasas-gold.webp",["title"]:t("Une note d’or","لمسة ذهبية"),["alt"]:t("Aperçu de flacon doré","عرض زجاجة ذهبية")},{["asset"]:"hero-prod-oud.webp",["title"]:t("Le caractère de l’oud","جاذبية العود"),["alt"]:t("Aperçu de flacon oud","عرض زجاجة عود")},{["asset"]:"hero-prod-qasas-red.webp",["title"]:t("Une touche florale","لمسة زهرية"),["alt"]:t("Aperçu de flacon rouge","عرض زجاجة حمراء")}];
-out+="      ";
-for(const __entry7 of entries($heroSlides)){$i=__entry7[0];$slide=__entry7[1];
-out+="<div class=\"gallery-card ";
-if(String($slide?.asset||"").startsWith("/uploads/products/"))out+="catalogue-hero-card ";
-out+=string((truth(($i===0))?"gallery-active":(truth(($i===1))?"gallery-next":"gallery-prev")));
-out+="\" data-gallery-card data-title=\"";
-out+=string(e(($slide)?.["title"]));
-out+="\" aria-hidden=\"";
-out+=string((truth(($i===0))?"false":"true"));
-out+="\"><img src=\"";
-out+=string(e(String($slide?.asset||"").startsWith("/")?$slide.asset:"assets/img/"+$slide.asset));
-out+="\" alt=\"";
-out+=string(e(($slide)?.["alt"]));
-out+="\" ";
-out+=string((truth(($i===0))?"fetchpriority=\"high\"":"loading=\"lazy\""));
-out+=String($slide?.asset||"").startsWith("/uploads/products/")?' width="1000" height="1000"></div>':' width="828" height="1248"></div>';
-}
-out+="    </div>\n    <div class=\"gallery-tools\" hidden>\n      <button class=\"gallery-arrow\" type=\"button\" data-gallery-prev aria-label=\"";
-out+=string(e(t("Précédent","السابق")));
-out+="\">‹</button>\n      <div class=\"gallery-dots\">";
-for(const __entry8 of entries($heroSlides)){$i=__entry8[0];$slide=__entry8[1];
-out+="<button type=\"button\" class=\"gallery-dot\" data-gallery-dot=\"";
-out+=string($i);
-out+="\" aria-label=\"";
-out+=string(e(($slide)?.["title"]));
-out+="\" aria-pressed=\"";
-out+=string((truth(($i===0))?"true":"false"));
-out+="\"></button>";
-}
-out+="</div>\n      <button class=\"gallery-arrow\" type=\"button\" data-gallery-next aria-label=\"";
-out+=string(e(t("Suivant","التالي")));
-out+="\">›</button>\n      <button type=\"button\" class=\"gallery-play\" data-gallery-play data-pause-label=\"";
-out+=string(e(t("Mettre en pause","إيقاف مؤقت")));
-out+="\" data-play-label=\"";
-out+=string(e(t("Lancer le diaporama","تشغيل العرض")));
-out+="\" aria-label=\"";
-out+=string(e(t("Mettre en pause","إيقاف مؤقت")));
-out+="\"><span aria-hidden=\"true\" data-play-icon>Ⅱ</span></button>\n    </div>\n    <div class=\"gallery-progress\" aria-hidden=\"true\" hidden><span data-gallery-progress></span></div>\n    <div class=\"hero-visual-caption\"><span>RIHA LIKOM</span><span data-gallery-caption aria-live=\"off\">";
-out+=string(e((($heroSlides)?.[0])?.["title"]));
-out+="</span></div>\n  </div>\n</section>\n<div class=\"benefit-strip\" aria-label=\"";
+// Product dial uses the existing active catalogue, not the reference merchant's assets.
+const slides: {id?:number;asset:string;title:string;alt:string;brand?:string;size?:string}[] = Array.isArray(ctx.heroSlides)&&ctx.heroSlides.length ? ctx.heroSlides : [{asset:"/assets/img/riha-likom-logo.png",title:SITE_NAME,alt:SITE_NAME}];
+const slideUrl=(slide:typeof slides[number])=>slide.id?url("product",{id:slide.id}):url("shop");
+const first=slides[0];
+const stagePattern=Array.from({length:36},(_,i)=>`<path transform="rotate(${i*10} 250 250)" d="M250 250Q169 116 250 17Q331 116 250 250Z"/>`).join("");
+const ringText="RIHA LIKOM   ✧   BOUZNIKA   ✧   COLLECTION SIGNATURE   ✧   RIHA LIKOM   ✧   BOUZNIKA   ✧   COLLECTION SIGNATURE   ✧   ";
+const bottle=(slide:typeof slides[number],loading:string)=>`<span class="orbit-bottle"><img src="${e(slide.asset)}" alt="${e(slide.alt)}" ${loading} width="1000" height="1000"></span>`;
+out+=`<section class="hero-modern orbit-hero" data-hero-gallery data-orbit-hero data-tone="0" aria-label="${e(t("Collection signature Riha Likom","مجموعة ريحة ليكم المميزة"))}">
+ <div class="orbit-visual" aria-label="${e(t("Galerie de parfums","معرض العطور"))}">
+  <div class="gallery-stage orbit-wheel" tabindex="0" aria-label="${e(t("Utilisez les flèches pour choisir un parfum","استخدم الأسهم لاختيار العطر"))}">
+   <div class="orbit-disc" aria-hidden="true"></div>
+   <svg class="orbit-guilloche" viewBox="0 0 500 500" aria-hidden="true" focusable="false">${stagePattern}</svg>
+   <svg class="orbit-ring" viewBox="0 0 500 500" aria-hidden="true" focusable="false"><defs><path id="riha-ring-text" d="M250 250m-226 0a226 226 0 1 1 452 0a226 226 0 1 1 -452 0"/></defs><text><textPath href="#riha-ring-text" textLength="1420" direction="ltr">${e(ringText)}</textPath></text></svg>
+   <span class="orbit-ornament orbit-ornament-a" aria-hidden="true">✧<small>RIHA</small></span><span class="orbit-ornament orbit-ornament-b" aria-hidden="true">✷<small>LIKOM</small></span><span class="orbit-ornament orbit-ornament-c" aria-hidden="true">◇<small>BOUZNIKA</small></span>
+   ${slides.map((s,i)=>`<div class="gallery-card orbit-card ${i===0?'gallery-active':i===1?'gallery-next':'gallery-prev'}" data-gallery-card data-title="${e(s.title)}" data-brand="${e(s.brand||'RIHA LIKOM')}" data-size="${e(s.size||'')}" data-href="${e(slideUrl(s))}" aria-hidden="${i!==0}">${bottle(s,i===0?'fetchpriority="high"':'loading="eager"')}</div>`).join("")}
+  </div>
+ </div>
+ <div class="orbit-copy">
+  <div class="orbit-kicker"><span>${e(t("Collection signature","مجموعة مميزة"))}</span><span class="orbit-count" data-gallery-number>— 01 / ${String(slides.length).padStart(2,"0")}</span></div>
+  <div class="orbit-product-meta"><span data-gallery-brand>${e(first.brand||'RIHA LIKOM')}</span><i></i><span data-gallery-size>${e(first.size||'')}</span></div>
+  <h1 data-gallery-caption aria-live="off">${e(first.title)}</h1>
+  <p>${e(t("Découvrez la collection Riha Likom, et trouvez la fragrance qui vous ressemble.","اكتشف مجموعة ريحة ليكم واختر العطر الذي يشبهك."))}</p>
+  <div class="orbit-actions"><a class="orbit-primary" data-gallery-product-link href="${e(slideUrl(first))}">${e(t("Voir le parfum","اكتشف العطر"))} <span aria-hidden="true">↗</span></a><a class="orbit-secondary" href="${e(url('shop'))}">${e(t("Toute la collection","كل العطور"))} <span aria-hidden="true">→</span></a></div>
+  <div class="gallery-tools orbit-controls" hidden>
+   <div class="gallery-dots orbit-thumbs">${slides.map((s,i)=>`<button type="button" class="gallery-dot orbit-thumb" data-gallery-dot="${i}" aria-label="${e(s.title)}" aria-pressed="${i===0}"><span class="orbit-thumb-medallion">${bottle(s,'loading="eager"')}</span><span class="orbit-thumb-name">${e(s.title)}</span></button>`).join("")}</div>
+   <div class="orbit-transport"><button class="gallery-arrow" type="button" data-gallery-prev aria-label="${e(t('Précédent','السابق'))}">‹</button><button class="gallery-play" type="button" data-gallery-play data-pause-label="${e(t('Mettre en pause','إيقاف مؤقت'))}" data-play-label="${e(t('Lancer le diaporama','تشغيل العرض'))}" aria-label="${e(t('Mettre en pause','إيقاف مؤقت'))}"><span data-play-icon aria-hidden="true">Ⅱ</span></button><button class="gallery-arrow" type="button" data-gallery-next aria-label="${e(t('Suivant','التالي'))}">›</button><div class="gallery-progress" aria-hidden="true" hidden><span data-gallery-progress></span></div></div>
+  </div>
+ </div>
+</section>\n`;
+out+="<div class=\"benefit-strip\" aria-label=\"";
 out+=string(e(t("Nos services","خدماتنا")));
 out+="\">\n <div class=\"container benefit-inner\"><div><span class=\"benefit-symbol\">✧</span><span>";
 out+=string(t("Livraison partout au Maroc","توصيل لجميع أنحاء المغرب"));

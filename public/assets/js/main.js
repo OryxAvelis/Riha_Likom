@@ -81,6 +81,7 @@
   const cards=[...gallery.querySelectorAll('[data-gallery-card]')];
   const dots=[...gallery.querySelectorAll('[data-gallery-dot]')];
   const controls=gallery.querySelector('.gallery-tools');
+  const orbit=gallery.hasAttribute('data-orbit-hero');
   const play=gallery.querySelector('[data-gallery-play]');
   const progress=gallery.querySelector('[data-gallery-progress]');
   const progressTrack=gallery.querySelector('.gallery-progress');
@@ -98,7 +99,7 @@
   const syncPlay=()=>{
     const label=userPaused?play.dataset.playLabel:play.dataset.pauseLabel;
     play.setAttribute('aria-label',label||'');play.title=label||'';
-    play.querySelector('[data-play-icon]').textContent=userPaused?'▶':'Ⅱ';
+    play.querySelector('[data-play-icon]').textContent=userPaused?'▷':'Ⅱ';
     if(progressTrack)progressTrack.hidden=userPaused||motion.matches;
   };
   const render=(manual=false)=>{
@@ -112,6 +113,12 @@
     gallery.querySelector('[data-gallery-number]').textContent='— '+String(active+1).padStart(2,'0')+' / '+String(cards.length).padStart(2,'0');
     caption.setAttribute('aria-live',manual?'polite':'off');
     caption.textContent=cards[active].dataset.title;
+    if(orbit){
+      gallery.dataset.tone=String(active%3);
+      gallery.querySelector('[data-gallery-brand]').textContent=cards[active].dataset.brand||'RIHA LIKOM';
+      gallery.querySelector('[data-gallery-size]').textContent=cards[active].dataset.size||'';
+      gallery.querySelector('[data-gallery-product-link]').setAttribute('href',cards[active].dataset.href);
+    }
   };
   function schedule(){
     clearTimer();
@@ -134,8 +141,9 @@
       event.preventDefault();select(active+((event.key==='ArrowRight')===(document.documentElement.dir!=='rtl')?1:-1));
     }
   });
-  gallery.addEventListener('pointerenter',()=>{if(hoverCapable.matches){hovered=true;clearTimer();}});
-  gallery.addEventListener('pointerleave',()=>{hovered=false;schedule();});
+  const hoverZone=orbit?gallery.querySelector('.orbit-wheel'):gallery;
+  hoverZone.addEventListener('pointerenter',()=>{if(hoverCapable.matches){hovered=true;clearTimer();}});
+  hoverZone.addEventListener('pointerleave',()=>{hovered=false;schedule();});
   gallery.addEventListener('focusin',()=>{focused=true;clearTimer();});
   gallery.addEventListener('focusout',event=>{if(!gallery.contains(event.relatedTarget)){focused=false;schedule();}});
   document.addEventListener('visibilitychange',schedule);
@@ -144,6 +152,12 @@
     new IntersectionObserver(entries=>{const next=entries[0].isIntersecting;if(next!==onScreen){onScreen=next;schedule();}},{threshold:.15}).observe(gallery);
   }
   let x=0,y=0;const stage=gallery.querySelector('.gallery-stage');
+  if(orbit){
+    let pointerStart=null;
+    stage.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){pointerStart=e.clientX;stage.setPointerCapture(e.pointerId);}});
+    stage.addEventListener('pointerup',e=>{if(pointerStart===null)return;const dx=e.clientX-pointerStart;pointerStart=null;if(Math.abs(dx)>45)select(active+(dx<0?1:-1));});
+    stage.addEventListener('pointercancel',()=>{pointerStart=null;});
+  }
   stage.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY;},{passive:true});
   stage.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))select(active+(dx<0?1:-1));},{passive:true});
   render();schedule();
