@@ -37,16 +37,21 @@ function render(req:Request,s:State,html:string,status=200,h=responseHeaders()){
  html=html.replace('</head>','<link rel="icon" type="image/png" sizes="512x512" href="/assets/img/riha-likom-logo.png?v=20261230"></head>');
  // Stretch the existing product-name link over the card without intercepting its controls.
  html=html.replace('</head>','<style>.product-card{position:relative;isolation:isolate;cursor:pointer}.product-card-name::after{content:"";position:absolute;inset:0;z-index:1;cursor:pointer;border-radius:inherit}.product-card-name:focus-visible::after{outline:3px solid #ba924c;outline-offset:-3px}.product-card .quick-add,.product-card-arrow{position:relative;z-index:2}.product-card .favorite-button{z-index:3}</style></head>');
- if(demoMode()){h.set('X-Robots-Tag','noindex, nofollow, noarchive');html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>').replace('<main id="main-content">','<div role="status" style="padding:8px;text-align:center;color:#fff;background:#876131">'+(publicSimulation()?(s.lang==='ar'?'عرض تجريبي غير تجاري · مخزون وأسعار توضيحية · لا طلب ولا دفع حقيقي':'APERÇU NON COMMERCIAL · stock et prix simulés · aucune commande ni paiement réel'):'APERÇU NON COMMERCIAL · catalogue, prix et stock à valider · aucune commande réelle')+'</div><main id="main-content">');}
+ if(demoMode()){
+  h.set('X-Robots-Tag','noindex, nofollow, noarchive');
+  html=html.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>');
+  // The public simulation already communicates its availability in the compact topbar.
+  // Keep the full warning on non-public demo environments and all transaction safeguards.
+  if(!publicSimulation())html=html.replace('<main id="main-content">','<div role="status" style="padding:8px;text-align:center;color:#fff;background:#876131">APERÇU NON COMMERCIAL · catalogue, prix et stock à valider · aucune commande réelle</div><main id="main-content">');
+ }
  if(publicSimulation()){
   const ar=s.lang==='ar';
   // The owner confirmed free delivery in Bouznika; real-order safeguards stay intact.
   const freeLabel=ar?'توصيل مجاني داخل بوزنيقة':'Livraison offerte à Bouznika';
+  const availabilityLabel=freeLabel+' · '+(ar?'الطلبات قريباً':'Commandes à venir');
   html=html
-   .replaceAll('APERÇU NON COMMERCIAL · stock et prix simulés · aucune commande ni paiement réel',freeLabel+' · Commandes à venir')
-   .replaceAll('عرض تجريبي غير تجاري · مخزون وأسعار توضيحية · لا طلب ولا دفع حقيقي',freeLabel+' · الطلبات قريباً')
-   .replace(/<span>Livraison offerte dès [^<]*<\/span>/g,'<span>'+freeLabel+'</span>')
-   .replace(/<span>توصيل مجاني ابتداءً من [^<]*<\/span>/g,'<span>'+freeLabel+'</span>')
+   .replace(/<span>Livraison offerte dès [^<]*<\/span>/g,'<span role="status">'+availabilityLabel+'</span>')
+   .replace(/<span>توصيل مجاني ابتداءً من [^<]*<\/span>/g,'<span role="status">'+availabilityLabel+'</span>')
    .replaceAll('Livraison partout au Maroc',freeLabel)
    .replaceAll('Livraison nationale',freeLabel)
    .replaceAll('توصيل لجميع أنحاء المغرب',freeLabel)
