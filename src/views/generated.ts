@@ -126,7 +126,7 @@ out+=string(e(($pageTitle??SITE_NAME)));
 out+=" | ";
 out+=string(e(SITE_NAME));
 out+="</title>\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n<link href=\"https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap\" rel=\"stylesheet\">\n<link rel=\"stylesheet\" href=\"assets/css/style.css?v=6.6\">\n";
-if($currentPage==="home")out+='<link rel="stylesheet" href="/assets/css/orbit-hero.css?v=1.0">\n';
+if($currentPage==="home")out+='<link rel="stylesheet" href="/assets/css/orbit-hero.css?v=1.1">\n';
 out+="</head>\n<body class=\"page-";
 out+=string(e($currentPage));
 out+="\">\n<a class=\"skip-link\" href=\"#main-content\">";
