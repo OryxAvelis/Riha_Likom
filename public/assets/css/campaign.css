@@ -83,7 +83,7 @@ body>div[role="status"]{background:#e9dfd1!important;color:#543c22!important;fon
 .hero-gallery .gallery-card,.hero-gallery .catalogue-hero-card{
   position:absolute;inset:0;top:0;left:0;width:100%;max-width:none;height:100%;aspect-ratio:auto;
   background:transparent;border:0;border-radius:0;box-shadow:none;overflow:hidden;transform:none;
-  opacity:0;z-index:1;pointer-events:none;transition:opacity .65s ease;
+  opacity:0;z-index:1;pointer-events:none;transition:none;
 }
 .hero-gallery .gallery-active{opacity:1;transform:none;z-index:3}
 .hero-gallery .gallery-prev,.hero-gallery .gallery-next{opacity:0;transform:none;z-index:1}
@@ -310,4 +310,86 @@ body>div[role="status"]{background:#e9dfd1!important;color:#543c22!important;fon
  .featured-section .section-heading h2{font-size:2.35rem;white-space:normal}
  .featured-section .section-heading .text-link{margin-inline-start:0;max-width:100%}
  .page-home .whatsapp-fab{bottom:13px;right:12px}
+}
+
+/* Keep the plinth at the same height even if a translated heading needs more room. */
+@media(min-width:701px){
+  .hero-modern{grid-template-rows:minmax(0,1fr)}
+  .hero-copy{min-height:0}
+  [dir=rtl] .hero-copy{padding-block:12px}
+  [dir=rtl] .hero-copy h1{margin-block:10px}
+  [dir=rtl] .hero-buttons{margin-top:16px}
+}
+.hero-gallery .gallery-card{transform-origin:50% 88%}
+.hero-gallery .hero-visual-caption{overflow:hidden;z-index:5}
+.hero-gallery [data-gallery-caption]{display:block;overflow-wrap:anywhere}
+.hero-gallery .gallery-tools[hidden]{display:none}
+.hero-gallery .gallery-dot{position:relative;transition:none}
+.hero-gallery .gallery-dot::before{content:"";position:absolute;inset:-7px -5px}
+.hero-gallery .gallery-dot[aria-pressed=true]::before{transform:rotate(-45deg)}
+.hero-gallery .gallery-dot[aria-pressed=true]{border-radius:1px;transform:rotate(45deg)}
+.riad-inlay{display:none}
+
+/* Keep the ornament behind the isolated bottles only. Future full-frame
+   catalogue photos retain the soft mask and never inherit the frame. */
+.gallery-stage:where(:has(.gallery-active img:is([src$="catalogue-preview-35.webp"],[src$="catalogue-preview-01.webp"],[src$="catalogue-preview-02.webp"]))) .riad-inlay{
+  display:block;position:absolute;height:94%;width:auto;top:1%;left:50%;margin:0;
+  color:#fff1c9;opacity:.85;pointer-events:none;transform:translateX(-50%);
+}
+.riad-inlay g:first-of-type{stroke-dasharray:1}
+.riad-star{transform-box:fill-box;transform-origin:center}
+@media(min-width:961px) and (prefers-reduced-motion:no-preference){
+  .has-depth::before{
+    scale:1.016;translate:calc(-8px * var(--look-x,0)) calc(-2px * var(--look-y,0));
+    transition:translate .75s ease-out;
+  }
+  .has-depth .gallery-stage{
+    transform-origin:50% 88%;
+    transform:perspective(950px) translateX(calc(13px * var(--look-x,0)))
+      rotateY(calc(6deg * var(--look-x,0))) rotateX(calc(-3deg * var(--look-y,0)));
+    transition:transform .46s ease-out;
+  }
+  .has-depth .riad-inlay{
+    translate:calc(-10px * var(--look-x,0)) calc(-3px * var(--look-y,0));
+    transition:translate .52s ease-out;
+  }
+  .has-depth .hero-buttons a span{display:inline-block;transition:translate .32s var(--motion-ease)}
+  .has-depth .hero-buttons a:is(:hover,:focus-visible) span{translate:4px 0}
+  [dir=rtl] .has-depth .hero-buttons a:is(:hover,:focus-visible) span{translate:-4px 0}
+  .has-depth .hero-buttons .btn-primary:is(:hover,:focus-visible) span{translate:3px -3px}
+  [dir=rtl] .has-depth .hero-buttons .btn-primary:is(:hover,:focus-visible) span{translate:-3px -3px}
+  .has-depth .gallery-dot{transition:transform .42s var(--motion-ease),border-radius .42s,background .28s}
+}
+@media(max-width:1100px){
+  .hero-gallery .hero-visual-small{inset-inline-end:12px;top:10px;font-size:.55rem;padding:4px 7px;max-width:30%;text-align:center;line-height:1.4;letter-spacing:.06em}
+  .hero-gallery [data-gallery-number]{display:block}
+  .hero-gallery .gallery-tools{inset-inline-end:12px;bottom:10px;gap:5px;padding:2px 6px}
+  .hero-gallery .hero-visual-caption{inset-inline-end:12px;bottom:56px;max-width:108px}
+}
+@media(min-width:701px) and (max-width:960px){
+  .hero-gallery .riad-inlay{left:43%}
+  [dir=rtl] .hero-gallery .riad-inlay{left:57%}
+  .hero-gallery .gallery-card{translate:-7% 0}
+  [dir=rtl] .hero-gallery .gallery-card{translate:7% 0}
+}
+@media(max-width:700px){
+  .hero-gallery .riad-inlay{left:41%}
+  [dir=rtl] .hero-gallery .riad-inlay{left:59%}
+  .hero-gallery .gallery-card{translate:-6% 0}
+  [dir=rtl] .hero-gallery .gallery-card{translate:12% 0}
+  .hero-gallery .hero-visual-caption{max-width:29%;padding:5px 7px}
+}
+
+@media(max-width:389px), (min-width:701px) and (max-width:1100px){
+  .hero-gallery .gallery-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:3px 6px;border-radius:22px;inset-inline-end:12px}
+  .hero-gallery .gallery-arrow,.hero-gallery .gallery-play{width:32px;height:34px}
+  .hero-gallery .gallery-dots{grid-column:1/-1;grid-row:1;justify-content:center;gap:16px;height:24px}
+  .hero-gallery .hero-visual-caption{bottom:80px;max-width:min(33%,110px);inset-inline-end:12px}
+}
+[dir=rtl] .hero-buttons a span{display:inline-block;scale:-1 1;font-family:var(--font-body),sans-serif}
+
+/* On intentional zoom, ease into the existing detail crop. */
+@media(min-width:961px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .product-gallery-frame.frame-detail img{animation:riad-detail .52s var(--motion-ease)}
+  @keyframes riad-detail{from{transform:scale(1.18)}to{transform:scale(1.65)}}
 }
